@@ -3900,7 +3900,7 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
     height: auto;
     min-height: 100vh;
     max-height: none;
-    grid-template-rows: auto auto auto minmax(600px, auto) auto;
+    grid-template-rows: none;
     overflow: visible;
   }
 
@@ -3914,6 +3914,7 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
   }
 
   .app-shell.sales-mode .sales-workspace {
+    display: contents;
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -3935,6 +3936,7 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
 
   .app-shell.sales-mode .sales-statusbar {
     display: grid;
+    order: 11;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center;
     gap: 4px;
@@ -3954,7 +3956,7 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
 
 @media (max-width: 560px) {
   .app-shell.sales-mode #page-sales.active {
-    grid-template-rows: auto auto auto minmax(500px, auto) auto;
+    grid-template-rows: none;
     padding: 7px;
   }
 
