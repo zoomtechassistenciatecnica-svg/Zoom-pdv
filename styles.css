@@ -5219,3 +5219,194 @@ html[data-theme="light"] .footer-heart {
     order: 10;
   }
 }
+
+@media (max-width: 850px) {
+  .app-shell.sales-mode .sales-category-tabs,
+  .app-shell.sales-mode .sales-catalog-card,
+  .app-shell.sales-mode .selected-product-card {
+    display: none;
+  }
+
+  .app-shell.sales-mode .product-suggestions {
+    right: 5px;
+    max-height: 45vh;
+  }
+
+  .app-shell.sales-mode .product-suggestions button {
+    min-height: 56px;
+    padding: 10px 12px;
+  }
+
+  .app-shell.sales-mode .product-suggestions strong,
+  .app-shell.sales-mode .product-suggestions button > b {
+    font-size: 12px;
+  }
+
+  .app-shell.sales-mode .product-suggestions small {
+    font-size: 10px;
+  }
+
+  #page-products .inventory-panel .table-wrap {
+    max-height: none;
+    overflow: visible;
+  }
+
+  #page-products .inventory-panel .table-wrap table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  #page-products .inventory-panel .table-wrap thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  #page-products .inventory-panel .table-wrap tbody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  #page-products .inventory-panel .inventory-product-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-width: 0;
+    align-items: start;
+    gap: 0 10px;
+    padding: 10px;
+    overflow: hidden;
+    border: 1px solid #123f70;
+    border-radius: 12px;
+    background: #04152d;
+    box-shadow: inset 0 0 12px #0065d51c;
+  }
+
+  #page-products .inventory-panel .inventory-product-row td {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 8px 0;
+    border: 0;
+    border-bottom: 1px solid #12375e;
+    color: #e5efff;
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  #page-products .inventory-panel .inventory-product-row td::before {
+    content: attr(data-label);
+    color: #a7bfdd;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.25px;
+    text-transform: uppercase;
+  }
+
+  #page-products .inventory-panel .inventory-product-row td:first-child {
+    grid-column: 1 / -1;
+    padding-top: 0;
+    border-bottom: 0;
+  }
+
+  #page-products .inventory-panel .inventory-product-row td:first-child::before {
+    content: none;
+  }
+
+  #page-products .inventory-product {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    text-align: center;
+  }
+
+  #page-products .product-thumb {
+    width: 100%;
+    height: 92px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #071b39;
+    color: #8bdcff;
+    font-size: 28px;
+  }
+
+  #page-products .product-thumb-image {
+    object-fit: contain;
+  }
+
+  #page-products .inventory-product-row td:last-child {
+    margin-top: auto;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  #page-products .inventory-row-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  #page-products .inventory-row-actions .table-action {
+    width: 40px;
+    height: 40px;
+  }
+
+  #page-products .inventory-empty-row {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 12px;
+    border: 1px solid #123f70;
+    border-radius: 10px;
+    background: #04152d;
+  }
+
+  #page-products .inventory-empty-row td {
+    display: block;
+    border: 0;
+  }
+
+  #page-products .inventory-empty-row td::before {
+    content: none;
+  }
+
+  html[data-theme="light"] #page-products .inventory-product-row,
+  html[data-theme="light"] #page-products .inventory-empty-row {
+    border-color: #e4e6ef;
+    background: #fff;
+    box-shadow: 0 3px 14px #1d27450a;
+  }
+
+  html[data-theme="light"] #page-products .inventory-product-row td {
+    border-bottom-color: #ececf3;
+    color: #242432;
+  }
+
+  html[data-theme="light"] #page-products .inventory-product-row td::before {
+    color: #68677a;
+  }
+
+  html[data-theme="light"] #page-products .product-thumb {
+    background: #eff6ff;
+    color: #0758d1;
+  }
+}
+
+@media (max-width: 380px) {
+  #page-products .inventory-panel .table-wrap tbody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

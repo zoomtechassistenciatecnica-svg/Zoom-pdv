@@ -1260,8 +1260,8 @@ function renderProducts() {
     const isService = product.kind === "service";
     const status = isService ? ["status-neutral", "Serviço"] : product.stock === 0 ? ["status-danger", "Sem estoque"] : product.stock <= 5 ? ["status-warning", "Estoque baixo"] : ["status-success", "Disponível"];
     const thumbnail = product.image ? `<img class="product-thumb-image" src="${escapeHTML(product.image)}" alt="">` : escapeHTML(product.emoji || "📦");
-    return `<tr><td><div class="inventory-product"><span class="product-thumb">${thumbnail}</span><strong>${escapeHTML(product.name)}</strong></div></td><td>${escapeHTML(product.category)}</td><td>${escapeHTML(product.sku || "—")}</td><td><strong>${money(product.price)}</strong></td><td>${isService ? "—" : `${product.stock} un.`}</td><td><span class="status-pill ${status[0]}">${status[1]}</span></td><td><button class="table-action" data-edit-product="${escapeHTML(product.id)}" aria-label="Editar ${escapeHTML(product.name)}">✎</button><button class="table-action delete" data-delete-product="${escapeHTML(product.id)}" aria-label="Excluir ${escapeHTML(product.name)}">×</button></td></tr>`;
-  }).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>Nenhuma peça, acessório ou serviço encontrado</strong>Experimente ajustar os filtros.</div></td></tr>`;
+    return `<tr class="inventory-product-row"><td data-label="Produto"><div class="inventory-product"><span class="product-thumb">${thumbnail}</span><strong>${escapeHTML(product.name)}</strong></div></td><td data-label="Categoria">${escapeHTML(product.category)}</td><td data-label="Código">${escapeHTML(product.sku || "—")}</td><td data-label="Preço"><strong>${money(product.price)}</strong></td><td data-label="Estoque">${isService ? "—" : `${product.stock} un.`}</td><td data-label="Status"><span class="status-pill ${status[0]}">${status[1]}</span></td><td data-label="Ações"><div class="inventory-row-actions"><button class="table-action" data-edit-product="${escapeHTML(product.id)}" aria-label="Editar ${escapeHTML(product.name)}">✎</button><button class="table-action delete" data-delete-product="${escapeHTML(product.id)}" aria-label="Excluir ${escapeHTML(product.name)}">×</button></div></td></tr>`;
+  }).join("") : `<tr class="inventory-empty-row"><td colspan="7"><div class="empty-state"><strong>Nenhuma peça, acessório ou serviço encontrado</strong>Experimente ajustar os filtros.</div></td></tr>`;
   document.getElementById("inventory-footer").textContent = `Exibindo ${products.length} de ${state.products.length} produtos`;
 }
 function pricingSettings() {
@@ -2320,6 +2320,7 @@ document.addEventListener("click", (event) => {
     selectedQuantity = 1;
     document.getElementById("product-search").value = "";
     document.getElementById("product-suggestions").hidden = true;
+    if (window.matchMedia("(max-width: 850px)").matches) addToCart(selectedProductId);
     renderSales();
   }
   if (target.dataset.salesCategory !== undefined) {
