@@ -3934,8 +3934,21 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
   }
 
   .app-shell.sales-mode .sales-statusbar {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
     min-height: 40px;
+  }
+
+  .app-shell.sales-mode .sales-statusbar > span {
+    min-width: 0;
+    text-align: center;
+  }
+
+  .app-shell.sales-mode .sales-statusbar > .sales-footer-divider {
+    display: none;
   }
 }
 
@@ -4049,8 +4062,9 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
   }
 
   .app-shell.sales-mode .sales-statusbar {
-    gap: 7px;
-    font-size: 9px;
+    gap: 3px;
+    padding-inline: 4px;
+    font-size: 8px;
   }
 
   .sales-register-summary > i {
