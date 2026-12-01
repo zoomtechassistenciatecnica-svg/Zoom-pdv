@@ -3,3 +3,15 @@ verify_jwt = false
 
 [functions.hardware-diagnostics]
 verify_jwt = false
+
+[functions.pix-create]
+verify_jwt = true
+
+[functions.pix-status]
+verify_jwt = true
+
+[functions.pix-cancel]
+verify_jwt = true
+
+[functions.pix-webhook]
+verify_jwt = false

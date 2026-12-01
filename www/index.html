@@ -425,5 +425,32 @@
   <dialog class="modal service-order-modal" id="service-order-details-modal"><div class="modal-heading"><div><p class="eyebrow">ASSISTÊNCIA TÉCNICA</p><h2 id="service-order-details-title">Detalhes da ordem</h2></div><button class="modal-close" type="button" data-close="service-order-details-modal" aria-label="Fechar">×</button></div><div id="service-order-details-content" class="service-order-details"></div><section class="service-order-hardware-share" id="service-order-hardware-share" hidden><div><p class="eyebrow">TESTE DE HARDWARE</p><h3>Leia o QR Code no celular</h3><p>O cliente será direcionado ao teste seguro desta ordem de serviço.</p></div><img id="service-order-hardware-qr" alt="QR Code do teste de hardware"><label class="field-label" for="service-order-hardware-link">Link do teste</label><input class="input-control" id="service-order-hardware-link" readonly><button class="button button-secondary" id="copy-service-order-hardware-link" type="button">Copiar link</button></section><div class="modal-actions"><button class="button button-primary" id="create-hardware-diagnostic" type="button">Gerar link de diagnóstico</button><button class="button button-primary" id="download-service-order-details" type="button">Baixar PDF</button><button class="button button-secondary" id="print-service-order-details" type="button">Imprimir</button><button class="button button-secondary" id="share-service-order-details" type="button">Compartilhar</button><button class="button button-secondary" type="button" data-close="service-order-details-modal">Fechar</button></div></dialog>
   <dialog class="modal phone-deal-document-modal" id="phone-deal-document-modal"><div class="modal-heading"><div><p class="eyebrow">COMPRA E VENDA</p><h2>Documento da negociação</h2></div><button class="modal-close" type="button" data-close="phone-deal-document-modal" aria-label="Fechar">×</button></div><div id="phone-deal-document-content"></div><div class="modal-actions"><button class="button button-primary" id="share-phone-deal-document" type="button">Abrir WhatsApp</button><button class="button button-secondary" id="print-phone-deal-document" type="button">Imprimir documento</button><button class="button button-secondary" type="button" data-close="phone-deal-document-modal">Fechar</button></div></dialog>
   <dialog class="modal confirmation-modal" id="sale-modal"><div class="confirmation-mark">✓</div><p class="eyebrow">VENDA CONCLUÍDA</p><h2>Venda realizada!</h2><p id="sale-confirmation-text">O pedido foi registrado com sucesso.</p><div id="sale-receipt" class="receipt-summary"></div><button class="button button-primary" id="new-sale-button">Nova venda</button></dialog>
+  <dialog class="modal pix-payment-modal" id="pix-payment-modal">
+    <div class="modal-heading">
+      <div><p class="eyebrow">MERCADO PAGO</p><h2>PAGAMENTO VIA PIX</h2></div>
+      <button class="modal-close" type="button" id="pix-modal-close" aria-label="Fechar">×</button>
+    </div>
+    <div class="pix-payment-summary">
+      <div><span>Venda</span><strong id="pix-sale-number">—</strong></div>
+      <div><span>Valor</span><strong id="pix-amount">R$ 0,00</strong></div>
+    </div>
+    <div class="pix-payment-body">
+      <div class="pix-qr-wrap">
+        <img id="pix-qr-code" alt="QR Code PIX">
+        <span id="pix-status" class="pix-status pix-status-pending">AGUARDANDO PAGAMENTO</span>
+      </div>
+      <div class="pix-code-wrap">
+        <label class="field-label" for="pix-copy-code">Código PIX copia e cola</label>
+        <textarea class="input-control" id="pix-copy-code" readonly rows="4"></textarea>
+        <button class="button button-primary" type="button" id="pix-copy-button">COPIAR CÓDIGO</button>
+      </div>
+    </div>
+    <div class="pix-approved-message" id="pix-approved-message" hidden>
+      <span>✓</span><strong>PAGAMENTO APROVADO</strong>
+    </div>
+    <div class="modal-actions">
+      <button class="button button-secondary" type="button" id="pix-cancel-button">CANCELAR PAGAMENTO</button>
+    </div>
+  </dialog>
 </body>
 </html>

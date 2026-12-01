@@ -111,6 +111,8 @@ let productImagePromise = Promise.resolve();
 let serviceOrderPattern = [];
 let customerCepRequestId = 0;
 let mfaChallenge = null;
+let pixPayment = null;
+let pixPollTimer = null;
 
 function applyTheme(theme) {
   const normalizedTheme = theme === "light" ? "light" : "dark";
@@ -374,6 +376,103 @@ function updateQuantity(id, amount) {
   else item.quantity = next;
   renderCart();
 }
+async function startPixPayment(saleId, customerId, discount, items) {
+  if (!supabaseClient) return toast("Configure o Supabase antes de aceitar pagamentos.", "error");
+  const button = document.getElementById("checkout-button");
+  button.disabled = true;
+  try {
+    const { data, error } = await supabaseClient.functions.invoke("pix-create", {
+      body: {
+        saleId,
+        customerId,
+        discount,
+        items: items.map(({ product, quantity, isCustom }) => ({
+          productId: isCustom ? null : product.id,
+          quantity,
+          isCustom: Boolean(isCustom),
+        })),
+      },
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || "Não foi possível gerar o PIX.");
+    pixPayment = data;
+    document.getElementById("pix-sale-number").textContent = `#${String(data.sale_number).padStart(4, "0")}`;
+    document.getElementById("pix-amount").textContent = money(Number(data.amount));
+    document.getElementById("pix-copy-code").value = data.qr_code || "";
+    document.getElementById("pix-qr-code").src = data.qr_code_base64
+      ? `data:image/png;base64,${data.qr_code_base64}`
+      : "";
+    setPixStatus("AGUARDANDO PAGAMENTO", "pending");
+    document.getElementById("pix-approved-message").hidden = true;
+    document.getElementById("pix-cancel-button").disabled = false;
+    document.getElementById("pix-payment-modal").showModal();
+    clearInterval(pixPollTimer);
+    pixPollTimer = setInterval(pollPixStatus, 3000);
+  } catch (error) {
+    console.error("Não foi possível criar o PIX:", error);
+    toast(error.message || "Não foi possível criar a cobrança PIX.", "error");
+  } finally {
+    renderCart();
+  }
+}
+function setPixStatus(message, status) {
+  const element = document.getElementById("pix-status");
+  element.textContent = message;
+  element.className = `pix-status pix-status-${status}`;
+}
+async function pollPixStatus() {
+  if (!pixPayment?.payment_id || !supabaseClient) return;
+  try {
+    const { data, error } = await supabaseClient.functions.invoke("pix-status", {
+      body: { paymentId: pixPayment.payment_id },
+    });
+    if (error) throw error;
+    if (data?.status === "approved") {
+      clearInterval(pixPollTimer);
+      setPixStatus("PAGAMENTO APROVADO", "approved");
+      document.getElementById("pix-approved-message").hidden = false;
+      document.getElementById("pix-cancel-button").disabled = true;
+      await loadWorkspace();
+      clearCurrentSale(false);
+      setTimeout(() => {
+        if (document.getElementById("pix-payment-modal").open) document.getElementById("pix-payment-modal").close();
+        document.getElementById("sale-confirmation-text").textContent = `Pedido #${data.sale_number || pixPayment.sale_number} registrado em ${pixPayment.amount ? money(pixPayment.amount) : ""}.`;
+        document.getElementById("sale-receipt").textContent = `PIX aprovado · Venda #${data.sale_number || pixPayment.sale_number}`;
+        document.getElementById("sale-modal").showModal();
+      }, 1600);
+    } else if (data?.status === "cancelled") {
+      clearInterval(pixPollTimer);
+      setPixStatus("COBRANÇA CANCELADA", "error");
+      document.getElementById("pix-cancel-button").disabled = true;
+    } else if (data?.status === "rejected") {
+      clearInterval(pixPollTimer);
+      setPixStatus("PAGAMENTO RECUSADO", "error");
+      document.getElementById("pix-cancel-button").disabled = true;
+    } else if (data?.status === "expired") {
+      clearInterval(pixPollTimer);
+      setPixStatus("COBRANÇA EXPIRADA", "error");
+      document.getElementById("pix-cancel-button").disabled = true;
+    }
+  } catch (error) {
+    console.warn("Não foi possível consultar o PIX:", error);
+  }
+}
+async function cancelPixPayment() {
+  if (!pixPayment?.payment_id) return;
+  try {
+    const { error } = await supabaseClient.functions.invoke("pix-cancel", {
+      body: { paymentId: pixPayment.payment_id },
+    });
+    if (error) throw error;
+    clearInterval(pixPollTimer);
+    setPixStatus("COBRANÇA CANCELADA", "error");
+    document.getElementById("pix-cancel-button").disabled = true;
+    setTimeout(() => document.getElementById("pix-payment-modal").close(), 500);
+  } catch (error) {
+    console.error("Não foi possível cancelar o PIX:", error);
+    toast(error.message || "Não foi possível cancelar o pagamento.", "error");
+  }
+}
 function finishSale() {
   const items = cart.map((item) => ({ ...item, product: item.isCustom ? item : state.products.find((product) => product.id === item.productId) }));
   if (!items.length || items.some((item) => !item.product || (!item.isCustom && item.product.kind !== "service" && item.quantity > item.product.stock))) return toast("Confira os itens e o estoque antes de finalizar.", "error");
@@ -383,6 +482,12 @@ function finishSale() {
   const discount = Math.min(Math.max(0, parsedDiscount), subtotal);
   const total = subtotal - discount;
   if (document.getElementById("payment-method").value === "Dinheiro" && (receivedAmount ?? total) < total) return toast("O valor recebido é menor que o total da venda.", "error");
+  if (document.getElementById("payment-method").value === "Pix") {
+    if (items.some((item) => item.isCustom)) return toast("Pagamento PIX não está disponível para itens avulsos.", "error");
+    const customer = state.customers.find((item) => item.id === document.getElementById("sale-customer").value);
+    startPixPayment(makeId(), customer?.id || null, discount, items);
+    return;
+  }
   const customer = state.customers.find((item) => item.id === document.getElementById("sale-customer").value);
   const sale = {
     id: makeId(),
@@ -1686,6 +1791,25 @@ document.getElementById("sale-customer").addEventListener("change", (event) => {
   document.getElementById("selected-customer-name").textContent = customer?.name || "CONSUMIDOR FINAL";
 });
 document.getElementById("checkout-button").addEventListener("click", finishSale);
+document.getElementById("pix-copy-button").addEventListener("click", async () => {
+  const code = document.getElementById("pix-copy-code").value;
+  if (!code) return;
+  try {
+    await navigator.clipboard.writeText(code);
+  } catch (_) {
+    document.getElementById("pix-copy-code").select();
+    document.execCommand("copy");
+  }
+  toast("Código PIX copiado.");
+});
+document.getElementById("pix-cancel-button").addEventListener("click", cancelPixPayment);
+document.getElementById("pix-modal-close").addEventListener("click", () => {
+  if (document.getElementById("pix-approved-message").hidden) {
+    cancelPixPayment();
+  } else {
+    document.getElementById("pix-payment-modal").close();
+  }
+});
 document.getElementById("manual-sale-item-form").addEventListener("submit", addManualSaleItem);
 document.getElementById("clear-cart").addEventListener("click", () => { cart = []; receivedAmount = null; renderCart(); });
 document.getElementById("new-sale-button").addEventListener("click", () => { document.getElementById("sale-modal").close(); setPage("sales"); });

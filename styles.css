@@ -1579,6 +1579,129 @@ html[data-theme="light"] .app-shell.sales-mode .content {
 html[data-theme="light"] .app-shell.sales-mode #page-sales.active {
   background: radial-gradient(ellipse at 50% -45%, #e8f2ff 0, #f3f6fc 48%, #f6f7fb 82%);
 }
+
+.pix-payment-modal {
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+}
+.pix-payment-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 12px 0 18px;
+}
+.pix-payment-summary div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #12375e;
+  border-radius: 9px;
+  background: #071b39;
+}
+.pix-payment-summary span {
+  color: #a7bfdd;
+  font-size: 12px;
+}
+.pix-payment-summary strong {
+  color: #fff;
+  font-size: 16px;
+}
+.pix-payment-body {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.pix-qr-wrap,
+.pix-code-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pix-qr-wrap img {
+  width: 220px;
+  height: 220px;
+  border-radius: 10px;
+  background: #fff;
+  object-fit: contain;
+}
+.pix-status {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .4px;
+}
+.pix-status-pending {
+  border: 1px solid #795b27;
+  background: #332712;
+  color: #ffd17a;
+}
+.pix-status-approved {
+  border: 1px solid #176f58;
+  background: #082b2b;
+  color: #68e8ad;
+}
+.pix-status-error {
+  border: 1px solid #7e3547;
+  background: #351722;
+  color: #ff9aab;
+}
+.pix-code-wrap textarea {
+  resize: none;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  font-size: 11px;
+}
+.pix-approved-message {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+  border: 1px solid #176f58;
+  border-radius: 9px;
+  background: #082b2b;
+  color: #68e8ad;
+}
+.pix-approved-message[hidden] {
+  display: none;
+}
+.pix-approved-message span {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #28b77a;
+  color: #fff;
+  font-size: 20px;
+}
+@media (max-width: 600px) {
+  .pix-payment-modal {
+    width: calc(100vw - 20px);
+  }
+  .pix-payment-summary,
+  .pix-payment-body {
+    grid-template-columns: 1fr;
+  }
+  .pix-qr-wrap {
+    align-items: center;
+  }
+  .pix-qr-wrap img {
+    width: min(220px, 70vw);
+    height: min(220px, 70vw);
+  }
+  .pix-status {
+    width: 100%;
+  }
+}
 html[data-theme="light"] .sales-header,
 html[data-theme="light"] .sales-card {
   border-color: #dce4f0;
