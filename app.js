@@ -1594,8 +1594,9 @@ document.getElementById("customer-search").addEventListener("input", renderCusto
 document.querySelectorAll('input[type="tel"]').forEach((input) => input.addEventListener("input", formatPhoneInput));
 document.getElementById("login-email").addEventListener("input", (event) => {
   const value = event.target.value.trim();
-  // E-mail permanece intacto para não bloquear contas antigas.
-  if (value.includes("@")) return;
+  // Não apague texto alfabético enquanto o usuário ainda está digitando o e-mail.
+  if (value.includes("@") || /[A-Za-zÀ-ÿ]/.test(value)) return;
+  if (!value) return;
   let digits = value.replace(/\D/g, "");
   // Aceita também telefone digitado com código do Brasil (+55).
   if (digits.startsWith("55") && digits.length >= 12) digits = digits.slice(2);
