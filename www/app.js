@@ -379,7 +379,15 @@ function updateQuantity(id, amount) {
 async function startPixPayment(saleId, customerId, discount, items) {
   if (!supabaseClient) return toast("Configure o Supabase antes de aceitar pagamentos.", "error");
   const button = document.getElementById("checkout-button");
+  const modal = document.getElementById("pix-payment-modal");
+  const qrImage = document.getElementById("pix-qr-code");
   button.disabled = true;
+  qrImage.removeAttribute("src");
+  document.getElementById("pix-copy-code").value = "";
+  document.getElementById("pix-sale-number").textContent = "#—";
+  document.getElementById("pix-amount").textContent = "R$ 0,00";
+  setPixStatus("GERANDO COBRANÇA PIX", "pending");
+  if (!modal.open) modal.showModal();
   try {
     const { data, error } = await supabaseClient.functions.invoke("pix-create", {
       body: {
@@ -399,20 +407,57 @@ async function startPixPayment(saleId, customerId, discount, items) {
     document.getElementById("pix-sale-number").textContent = `#${String(data.sale_number).padStart(4, "0")}`;
     document.getElementById("pix-amount").textContent = money(Number(data.amount));
     document.getElementById("pix-copy-code").value = data.qr_code || "";
-    document.getElementById("pix-qr-code").src = data.qr_code_base64
-      ? `data:image/png;base64,${data.qr_code_base64}`
-      : "";
+    renderPixQr(data);
     setPixStatus("AGUARDANDO PAGAMENTO", "pending");
     document.getElementById("pix-approved-message").hidden = true;
     document.getElementById("pix-cancel-button").disabled = false;
-    document.getElementById("pix-payment-modal").showModal();
+    if (!modal.open) modal.showModal();
     clearInterval(pixPollTimer);
     pixPollTimer = setInterval(pollPixStatus, 3000);
   } catch (error) {
     console.error("Não foi possível criar o PIX:", error);
+    if (modal.open) modal.close();
     toast(error.message || "Não foi possível criar a cobrança PIX.", "error");
   } finally {
     renderCart();
+  }
+}
+function renderPixQr(data) {
+  const qrImage = document.getElementById("pix-qr-code");
+  const base64 = String(data?.qr_code_base64 || "").trim();
+  if (base64) {
+    qrImage.src = base64.startsWith("data:image/")
+      ? base64
+      : `data:image/png;base64,${base64}`;
+    qrImage.hidden = false;
+    return;
+  }
+
+  const code = String(data?.qr_code || "").trim();
+  const QrCode = globalThis.QRCode;
+  if (!code || typeof QrCode !== "function") return;
+
+  const container = document.createElement("div");
+  container.setAttribute("aria-hidden", "true");
+  container.style.position = "fixed";
+  container.style.left = "-9999px";
+  document.body.appendChild(container);
+  try {
+    new QrCode(container, {
+      text: code,
+      width: 220,
+      height: 220,
+      correctLevel: QrCode.CorrectLevel?.M,
+    });
+    const canvas = container.querySelector("canvas");
+    if (canvas) {
+      qrImage.src = canvas.toDataURL("image/png");
+      qrImage.hidden = false;
+    }
+  } catch (error) {
+    console.warn("Não foi possível gerar o QR Code PIX localmente:", error);
+  } finally {
+    container.remove();
   }
 }
 function setPixStatus(message, status) {
