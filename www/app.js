@@ -381,7 +381,9 @@ async function startPixPayment(saleId, customerId, discount, items) {
   const button = document.getElementById("checkout-button");
   const modal = document.getElementById("pix-payment-modal");
   const qrImage = document.getElementById("pix-qr-code");
+  const cancelButton = document.getElementById("pix-cancel-button");
   button.disabled = true;
+  cancelButton.disabled = true;
   qrImage.removeAttribute("src");
   document.getElementById("pix-copy-code").value = "";
   document.getElementById("pix-sale-number").textContent = "#—";
@@ -401,7 +403,7 @@ async function startPixPayment(saleId, customerId, discount, items) {
         })),
       },
     });
-    if (error) throw error;
+    if (error) throw await pixInvokeError(error, data);
     if (!data?.success) throw new Error(data?.error || "Não foi possível gerar o PIX.");
     pixPayment = data;
     document.getElementById("pix-sale-number").textContent = `#${String(data.sale_number).padStart(4, "0")}`;
@@ -416,11 +418,25 @@ async function startPixPayment(saleId, customerId, discount, items) {
     pixPollTimer = setInterval(pollPixStatus, 3000);
   } catch (error) {
     console.error("Não foi possível criar o PIX:", error);
-    if (modal.open) modal.close();
-    toast(error.message || "Não foi possível criar a cobrança PIX.", "error");
+    setPixStatus(error?.message || "Não foi possível criar a cobrança PIX.", "error");
+    toast(error?.message || "Não foi possível criar a cobrança PIX.", "error");
   } finally {
     renderCart();
   }
+}
+async function pixInvokeError(error, data) {
+  if (data?.error) return new Error(String(data.error));
+  const context = error?.context;
+  if (context && typeof context.clone === "function") {
+    try {
+      const response = await context.clone().json();
+      if (response?.error) return new Error(String(response.error));
+    } catch (_) {}
+  }
+  const message = String(error?.message || "").trim();
+  return new Error(message && !message.includes("non-2xx")
+    ? message
+    : "A cobrança PIX foi recusada pelo servidor. Verifique os logs da Edge Function.");
 }
 function renderPixQr(data) {
   const qrImage = document.getElementById("pix-qr-code");
