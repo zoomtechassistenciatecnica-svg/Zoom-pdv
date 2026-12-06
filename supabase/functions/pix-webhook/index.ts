@@ -30,12 +30,13 @@ Deno.serve(async (req) => {
     if (String(mp.external_reference) !== payment.mp_external_reference) return json({ error: "Referência externa divergente." }, 409);
 
     if (mp.status === "approved") {
-      await admin.from("pix_payments").update({
+      const { error: updateError } = await admin.from("pix_payments").update({
         status: "approved",
         mp_status_detail: mp.status_detail || null,
         approved_at: payment.approved_at || mp.date_approved || new Date().toISOString(),
         updated_at: new Date().toISOString(),
       }).eq("id", paymentId);
+      if (updateError) throw updateError;
       const { data: rpcResult, error: rpcError } = await admin.rpc("finalize_pix_sale", { p_payment_id: paymentId });
       if (rpcError) throw rpcError;
       return json({ success: true, finalized: true, result: rpcResult });

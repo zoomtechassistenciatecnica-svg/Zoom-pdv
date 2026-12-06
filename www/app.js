@@ -113,6 +113,7 @@ let customerCepRequestId = 0;
 let mfaChallenge = null;
 let pixPayment = null;
 let pixPollTimer = null;
+let pixPollInProgress = false;
 
 function applyTheme(theme) {
   const normalizedTheme = theme === "light" ? "light" : "dark";
@@ -501,40 +502,58 @@ function setPixStatus(message, status) {
   element.className = `pix-status pix-status-${status}`;
 }
 async function pollPixStatus() {
-  if (!pixPayment?.payment_id || !supabaseClient) return;
+  if (!pixPayment?.payment_id || !supabaseClient || pixPollInProgress) return;
+  pixPollInProgress = true;
   try {
     const { data, error } = await supabaseClient.functions.invoke("pix-status", {
       body: { paymentId: pixPayment.payment_id },
     });
     if (error) throw error;
     if (data?.status === "approved") {
+      if (data.finalized !== true) {
+        setPixStatus("PAGAMENTO RECEBIDO · CONCLUINDO A VENDA", "pending");
+        return;
+      }
       clearInterval(pixPollTimer);
       setPixStatus("PAGAMENTO APROVADO", "approved");
       document.getElementById("pix-approved-message").hidden = false;
       document.getElementById("pix-cancel-button").disabled = true;
-      await loadWorkspace();
+      const completedPayment = pixPayment;
+      const saleNumber = data.sale_number || completedPayment.sale_number;
+      const pixModal = document.getElementById("pix-payment-modal");
+      if (pixModal.open) pixModal.close();
       clearCurrentSale(false);
-      setTimeout(() => {
-        if (document.getElementById("pix-payment-modal").open) document.getElementById("pix-payment-modal").close();
-        document.getElementById("sale-confirmation-text").textContent = `Pedido #${data.sale_number || pixPayment.sale_number} registrado em ${pixPayment.amount ? money(pixPayment.amount) : ""}.`;
-        document.getElementById("sale-receipt").textContent = `PIX aprovado · Venda #${data.sale_number || pixPayment.sale_number}`;
-        document.getElementById("sale-modal").showModal();
-      }, 1600);
+      document.getElementById("sale-confirmation-text").textContent = `Pedido #${saleNumber} registrado em ${completedPayment.amount ? money(completedPayment.amount) : ""}.`;
+      document.getElementById("sale-receipt").textContent = `PIX aprovado · Venda #${saleNumber}`;
+      document.getElementById("sale-modal").showModal();
+      try {
+        await loadWorkspace();
+        renderSales();
+      } catch (refreshError) {
+        console.error("O PIX foi aprovado, mas não foi possível atualizar a lista de vendas:", refreshError);
+        toast("PIX aprovado e venda registrada. Recarregue a página para atualizar a lista de vendas.", "error");
+      }
     } else if (data?.status === "cancelled") {
       clearInterval(pixPollTimer);
       setPixStatus("COBRANÇA CANCELADA", "error");
       document.getElementById("pix-cancel-button").disabled = true;
+    } else if (data?.status === "pending") {
+      setPixStatus("AGUARDANDO PAGAMENTO", "pending");
     } else if (data?.status === "rejected") {
       clearInterval(pixPollTimer);
       setPixStatus("PAGAMENTO RECUSADO", "error");
       document.getElementById("pix-cancel-button").disabled = true;
     } else if (data?.status === "expired") {
       clearInterval(pixPollTimer);
-      setPixStatus("COBRANÇA EXPIRADA", "error");
+      setPixStatus("COBRANÇA EXPIRADA · VERIFICANDO PAGAMENTO", "pending");
       document.getElementById("pix-cancel-button").disabled = true;
+      pixPollTimer = setInterval(pollPixStatus, 15000);
     }
   } catch (error) {
     console.warn("Não foi possível consultar o PIX:", error);
+    setPixStatus("NÃO FOI POSSÍVEL ATUALIZAR O PIX · TENTANDO NOVAMENTE", "error");
+  } finally {
+    pixPollInProgress = false;
   }
 }
 async function cancelPixPayment() {

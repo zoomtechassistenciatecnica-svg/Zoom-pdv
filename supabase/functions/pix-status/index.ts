@@ -13,17 +13,13 @@ Deno.serve(async (req) => {
     const { data: payment, error } = await admin.from("pix_payments").select("*").eq("id", paymentId).maybeSingle();
     if (error) throw error;
     if (!payment) return json({ error: "Cobrança não encontrada." }, 404);
-    if (payment.status !== "finalized" && payment.expires_at && new Date(payment.expires_at).getTime() <= Date.now()) {
-      await admin.from("pix_payments").update({
-        status: "expired",
-        updated_at: new Date().toISOString(),
-      }).eq("id", paymentId);
+    if (payment.status === "finalized") {
       return json({
         success: true,
-        status: "expired",
+        status: "approved",
         sale_id: payment.sale_id,
         sale_number: payment.sale_number,
-        finalized: false,
+        finalized: true,
       });
     }
 
@@ -38,18 +34,23 @@ Deno.serve(async (req) => {
     if (mp.status === "approved") status = "approved";
     else if (["cancelled", "rejected"].includes(mp.status)) status = mp.status;
     else if (mp.status === "refunded") status = "refunded";
+    if (status === "pending" && payment.expires_at && new Date(payment.expires_at).getTime() <= Date.now()) {
+      status = "expired";
+    }
     if (status !== "pending") {
-      await admin.from("pix_payments").update({
+      const { error: updateError } = await admin.from("pix_payments").update({
         status: status === "approved" ? "approved" : status,
         mp_status_detail: mp.status_detail || null,
         approved_at: mp.status === "approved" ? (payment.approved_at || mp.date_approved || new Date().toISOString()) : payment.approved_at,
         updated_at: new Date().toISOString(),
       }).eq("id", paymentId);
+      if (updateError) throw updateError;
     }
     if (mp.status === "approved") {
       const { error: rpcError } = await admin.rpc("finalize_pix_sale", { p_payment_id: paymentId });
       if (rpcError) throw rpcError;
-      const { data: finalized } = await admin.from("pix_payments").select("status,sale_number").eq("id", paymentId).maybeSingle();
+      const { data: finalized, error: finalizedError } = await admin.from("pix_payments").select("status,sale_number").eq("id", paymentId).maybeSingle();
+      if (finalizedError) throw finalizedError;
       return json({ success: true, status: "approved", sale_id: payment.sale_id, sale_number: finalized?.sale_number ?? payment.sale_number, finalized: finalized?.status === "finalized" });
     }
     return json({ success: true, status, sale_id: payment.sale_id, sale_number: payment.sale_number, finalized: false });
