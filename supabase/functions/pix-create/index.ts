@@ -52,13 +52,29 @@ Deno.serve(async (req) => {
     const itemRows: any[] = [];
     let subtotalCents = 0;
     for (const requested of requestedItems) {
-      if (requested.isCustom) return json({ error: "Pagamento PIX não está disponível para itens avulsos." }, 400);
       const productId = String(requested.productId ?? "");
-      const quantity = Number(requested.quantity);
       if (!/^[a-f0-9-]{36}$/i.test(productId) && !/^[^\s]+$/.test(productId)) {
         return json({ error: "Item inválido." }, 400);
       }
+      const quantity = Number(requested.quantity);
       if (!Number.isInteger(quantity) || quantity < 1) return json({ error: "Quantidade inválida." }, 400);
+      if (requested.isCustom === true) {
+        const name = String(requested.name ?? "").trim();
+        const price = Number(requested.price);
+        const priceCents = centsFromFloat(price);
+        if (!name || name.length > 100 || !Number.isFinite(price) || !Number.isInteger(priceCents) || priceCents <= 0) {
+          return json({ error: "Descrição ou preço inválido para o item avulso." }, 400);
+        }
+        subtotalCents += priceCents * quantity;
+        itemRows.push({
+          productId,
+          name,
+          quantity,
+          price: priceCents / 100,
+          isCustom: true,
+        });
+        continue;
+      }
       const product = products.find((candidate: any) => String(candidate.id) === productId);
       if (!product) return json({ error: "Um produto da venda não existe mais." }, 404);
       if (product.kind !== "service" && (Number(product.stock) < quantity)) {

@@ -397,9 +397,10 @@ async function startPixPayment(saleId, customerId, discount, items) {
         customerId,
         discount,
         items: items.map(({ product, quantity, isCustom }) => ({
-          productId: isCustom ? null : product.id,
+          productId: product.id,
           quantity,
           isCustom: Boolean(isCustom),
+          ...(isCustom ? { name: product.name, price: product.price } : {}),
         })),
       },
     });
@@ -544,7 +545,6 @@ function finishSale() {
   const total = subtotal - discount;
   if (document.getElementById("payment-method").value === "Dinheiro" && (receivedAmount ?? total) < total) return toast("O valor recebido é menor que o total da venda.", "error");
   if (document.getElementById("payment-method").value === "Pix") {
-    if (items.some((item) => item.isCustom)) return toast("Pagamento PIX não está disponível para itens avulsos.", "error");
     const customer = state.customers.find((item) => item.id === document.getElementById("sale-customer").value);
     startPixPayment(makeId(), customer?.id || null, discount, items);
     return;
