@@ -95,6 +95,12 @@ Deno.serve(async (req) => {
 
     const { accessToken } = mpConfig();
     const externalReference = `zoomtech-sale-${saleId}`;
+    // O Mercado Pago exige o objeto payer. Use o e-mail do cliente quando
+    // disponível; para consumidor final, utilize o e-mail da conta autenticada.
+    const payerEmail = String(customer?.email || user.email || "").trim();
+    if (!payerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payerEmail)) {
+      return json({ error: "Para gerar o PIX, cadastre um e-mail válido no cliente ou na conta de acesso." }, 400);
+    }
     const mpPayment = await mpFetch("/v1/payments", accessToken, {
       method: "POST",
       body: JSON.stringify({
@@ -103,7 +109,7 @@ Deno.serve(async (req) => {
         payment_method_id: "pix",
         external_reference: externalReference,
         notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/pix-webhook`,
-        payer: customer?.email ? { email: String(customer.email) } : undefined,
+        payer: { email: payerEmail },
         metadata: { platform: "zoom-tech-pdv", sale_id: saleId, sale_number: saleNumber },
         date_of_expiration: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
       }),
@@ -111,7 +117,7 @@ Deno.serve(async (req) => {
     const point = mpPayment?.point_of_interaction?.transaction_data;
     const qrCode = String(point?.qr_code ?? "");
     const qrCodeBase64 = String(point?.qr_code_base64 ?? "");
-    if (!qrCode && !qrCodeBase64) throw new Error("Mercado Pago não retornou o QR Code PIX.");
+    if (!qrCode) throw new Error("Mercado Pago não retornou o código PIX copia e cola.");
     const mpPaymentId = String(mpPayment.id);
     if (!mpPaymentId) throw new Error("Mercado Pago não retornou o identificador do pagamento.");
 

@@ -384,6 +384,8 @@ async function startPixPayment(saleId, customerId, discount, items) {
   const cancelButton = document.getElementById("pix-cancel-button");
   button.disabled = true;
   cancelButton.disabled = true;
+  qrImage.hidden = true;
+  qrImage.onerror = null;
   qrImage.removeAttribute("src");
   document.getElementById("pix-copy-code").value = "";
   document.getElementById("pix-sale-number").textContent = "#—";
@@ -440,8 +442,47 @@ async function pixInvokeError(error, data) {
 }
 function renderPixQr(data) {
   const qrImage = document.getElementById("pix-qr-code");
+  const code = String(data?.qr_code || "").trim();
   const base64 = String(data?.qr_code_base64 || "").trim();
+
+  const generateFromCopyPaste = () => {
+    const QrCode = globalThis.QRCode;
+    if (!code || typeof QrCode !== "function") return false;
+    const container = document.createElement("div");
+    container.setAttribute("aria-hidden", "true");
+    container.style.position = "fixed";
+    container.style.left = "-9999px";
+    document.body.appendChild(container);
+    try {
+      new QrCode(container, {
+        text: code,
+        width: 240,
+        height: 240,
+        correctLevel: QrCode.CorrectLevel?.M,
+      });
+      const canvas = container.querySelector("canvas");
+      if (!canvas) return false;
+      qrImage.onerror = null;
+      qrImage.src = canvas.toDataURL("image/png");
+      qrImage.hidden = false;
+      return true;
+    } catch (error) {
+      console.warn("Não foi possível gerar o QR Code PIX localmente:", error);
+      return false;
+    } finally {
+      container.remove();
+    }
+  };
+
+  qrImage.hidden = true;
   if (base64) {
+    qrImage.onerror = () => {
+      qrImage.onerror = null;
+      qrImage.removeAttribute("src");
+      if (!generateFromCopyPaste()) {
+        setPixStatus("Não foi possível exibir o QR Code. Use o código PIX copia e cola.", "error");
+      }
+    };
     qrImage.src = base64.startsWith("data:image/")
       ? base64
       : `data:image/png;base64,${base64}`;
@@ -449,31 +490,8 @@ function renderPixQr(data) {
     return;
   }
 
-  const code = String(data?.qr_code || "").trim();
-  const QrCode = globalThis.QRCode;
-  if (!code || typeof QrCode !== "function") return;
-
-  const container = document.createElement("div");
-  container.setAttribute("aria-hidden", "true");
-  container.style.position = "fixed";
-  container.style.left = "-9999px";
-  document.body.appendChild(container);
-  try {
-    new QrCode(container, {
-      text: code,
-      width: 220,
-      height: 220,
-      correctLevel: QrCode.CorrectLevel?.M,
-    });
-    const canvas = container.querySelector("canvas");
-    if (canvas) {
-      qrImage.src = canvas.toDataURL("image/png");
-      qrImage.hidden = false;
-    }
-  } catch (error) {
-    console.warn("Não foi possível gerar o QR Code PIX localmente:", error);
-  } finally {
-    container.remove();
+  if (!generateFromCopyPaste()) {
+    setPixStatus("QR Code indisponível. Confira o código PIX copia e cola.", "error");
   }
 }
 function setPixStatus(message, status) {
