@@ -103,6 +103,8 @@ Deno.serve(async (req) => {
     }
     const mpPayment = await mpFetch("/v1/payments", accessToken, {
       method: "POST",
+      // O Mercado Pago exige uma chave UUID V4 para evitar cobranças duplicadas.
+      headers: { "X-Idempotency-Key": crypto.randomUUID() },
       body: JSON.stringify({
         transaction_amount: amountCents / 100,
         description: `Venda Zoom Tech #${saleNumber}`,
