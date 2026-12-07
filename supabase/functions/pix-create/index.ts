@@ -2,6 +2,7 @@ import { cors, json, mpConfig, mpFetch, centsFromFloat, supabaseAdmin, authentic
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method === "GET") return json({ ready: true });
   if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
   try {
     const admin = supabaseAdmin();
@@ -15,6 +16,8 @@ Deno.serve(async (req) => {
     if (!saleId || requestedItems.length === 0) return json({ error: "Itens da venda inválidos." }, 400);
     if (!Number.isFinite(discount) || discount < 0) return json({ error: "Desconto inválido." }, 400);
 
+    const storePromise = admin.from("pdv_data").select("data").eq("id", "main-store").single()
+      .then(({ data, error }) => ({ data, error }), (error) => ({ data: null, error }));
     const { data: existingPayment, error: existingError } = await admin
       .from("pix_payments")
       .select("id,sale_id,sale_number,amount_cents,status,qr_code,qr_code_base64,ticket_url,expires_at")
@@ -24,10 +27,11 @@ Deno.serve(async (req) => {
     if (existingError) throw existingError;
     if (existingPayment) {
       if (existingPayment.expires_at && new Date(existingPayment.expires_at).getTime() <= Date.now()) {
-        await admin.from("pix_payments").update({
+        const { error: expireError } = await admin.from("pix_payments").update({
           status: "expired",
           updated_at: new Date().toISOString(),
         }).eq("id", existingPayment.id);
+        if (expireError) throw expireError;
       } else {
         return json({
           success: true,
@@ -44,8 +48,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    const { data: store, error: storeError } = await admin
-      .from("pdv_data").select("data").eq("id", "main-store").single();
+    const { data: store, error: storeError } = await storePromise;
     if (storeError) throw storeError;
     const products = Array.isArray(store.data?.products) ? store.data.products : [];
     const customers = Array.isArray(store.data?.customers) ? store.data.customers : [];

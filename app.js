@@ -167,6 +167,7 @@ let customerCepRequestId = 0;
 let mfaChallenge = null;
 let pixPayment = null;
 let pixPollTimer = null;
+let pixCreateWarmupPromise = null;
 let pixPollInProgress = false;
 
 function applyTheme(theme) {
@@ -249,13 +250,28 @@ function setPage(name) {
   document.getElementById("breadcrumb-current").textContent = { dashboard: "Visão geral", sales: "Vendas", "service-orders": "Ordens de serviço", "phone-deals": "Compra e Venda", products: "Estoque", "film-compatibility": "Compatibilidade de películas", customers: "Clientes", "hardware-test": "Teste de Hardware", reports: "Relatórios" }[name];
   document.getElementById("sidebar").classList.remove("open");
   if (name === "dashboard") renderDashboard();
-  if (name === "sales") renderSales();
+  if (name === "sales") {
+    renderSales();
+    void loadQRCodeLibrary().catch((error) => console.warn("Não foi possível preparar o gerador de QR Code:", error));
+    warmPixCreateFunction();
+  }
   if (name === "service-orders") renderServiceOrders();
   if (name === "phone-deals") renderPhoneDeals();
   if (name === "products") renderProducts();
   if (name === "film-compatibility") renderFilmCompatibility();
   if (name === "customers") renderCustomers();
   if (name === "reports") renderReports();
+}
+function warmPixCreateFunction() {
+  if (!supabaseClient || pixCreateWarmupPromise) return;
+  pixCreateWarmupPromise = supabaseClient.functions.invoke("pix-create", { method: "GET" })
+    .then(({ error }) => {
+      if (error) throw error;
+    })
+    .catch((error) => {
+      pixCreateWarmupPromise = null;
+      console.warn("Não foi possível preparar a função de cobrança PIX:", error);
+    });
 }
 function renderSalesHeader() {
   const now = new Date();
@@ -444,6 +460,8 @@ async function startPixPayment(saleId, customerId, discount, items) {
   const cancelButton = document.getElementById("pix-cancel-button");
   button.disabled = true;
   cancelButton.disabled = true;
+  qrImage.hidden = true;
+  qrImage.onerror = null;
   qrImage.removeAttribute("src");
   document.getElementById("pix-copy-code").value = "";
   document.getElementById("pix-sale-number").textContent = "#—";
@@ -473,7 +491,10 @@ async function startPixPayment(saleId, customerId, discount, items) {
     setPixStatus("AGUARDANDO PAGAMENTO", "pending");
     document.getElementById("pix-approved-message").hidden = true;
     document.getElementById("pix-cancel-button").disabled = false;
-    await renderPixQr(data);
+    void renderPixQr(data).catch((qrError) => {
+      console.error("Não foi possível exibir o QR Code PIX:", qrError);
+      setPixStatus("QR Code indisponível. Confira o código PIX copia e cola.", "error");
+    });
     if (!modal.open) modal.showModal();
     clearInterval(pixPollTimer);
     pixPollTimer = setInterval(pollPixStatus, 3000);
