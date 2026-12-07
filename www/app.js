@@ -6,8 +6,13 @@ const COLORS = ["#087eff", "#18b8ff", "#67d8ff", "#41e984", "#0758d1", "#b08cff"
 const PRODUCT_EMOJIS = ["📱", "🔋", "🔌", "🛠️", "🛡️", "📦", "⚡", "🔧"];
 const SERVICE_ORDER_STATUSES = ["Recebida", "Em análise", "Em diagnóstico", "Aguardando aprovação", "Aprovada", "Aguardando peça", "Em reparo", "Pronta", "Concluída", "Entregue", "Cancelada"];
 const QUEVIDRIO_API_URL = "https://www.quevidrio.com/api";
+const FILM_RECENT_SEARCHES_KEY = "zoomtech-film-compatibility-recent-searches";
 let filmCompatibilityController = null;
 let filmCompatibilityTimer = null;
+let filmCompatibilityPhones = [];
+let filmRecentSearches = [];
+let filmRecentSearchesLoaded = false;
+let filmRecentSearchesExpanded = false;
 const today = new Date();
 const dateKey = (date) => {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
@@ -938,33 +943,84 @@ async function requestQueVidrio(path, signal) {
 }
 function showFilmCompatibilityMessage(message, title = "") {
   const results = document.getElementById("film-compatibility-results");
-  results.innerHTML = `<div class="empty-state">${title ? `<strong>${escapeHTML(title)}</strong>` : ""}${escapeHTML(message)}</div>`;
+  results.innerHTML = `<div class="film-compatibility-status"><span class="film-compatibility-status-icon" aria-hidden="true">${title ? "!" : "⌕"}</span><div>${title ? `<strong>${escapeHTML(title)}</strong>` : ""}<p>${escapeHTML(message)}</p></div></div>`;
 }
-function renderQueVidrioSearchResults(phones) {
-  const results = document.getElementById("film-compatibility-results");
-  if (!phones.length) {
-    showFilmCompatibilityMessage("Confira o modelo digitado ou remova o filtro de fabricante.", "Nenhum aparelho encontrado");
+function loadFilmRecentSearches() {
+  if (filmRecentSearchesLoaded) return;
+  filmRecentSearchesLoaded = true;
+  try {
+    const saved = JSON.parse(localStorage.getItem(FILM_RECENT_SEARCHES_KEY) || "[]");
+    filmRecentSearches = Array.isArray(saved) ? saved.filter((query) => typeof query === "string" && query.trim()).slice(0, 8) : [];
+  } catch (error) {
+    console.warn("Não foi possível carregar o histórico de compatibilidade:", error);
+    filmRecentSearches = [];
+  }
+}
+function renderFilmRecentSearches() {
+  loadFilmRecentSearches();
+  const list = document.getElementById("film-compatibility-recent-list");
+  const seeAll = document.getElementById("film-compatibility-see-all");
+  if (!filmRecentSearches.length) {
+    list.innerHTML = `<p class="film-compatibility-recent-empty">Suas pesquisas aparecerão aqui.</p>`;
+    seeAll.hidden = true;
     return;
   }
-  results.innerHTML = `<p class="film-compatibility-count">${phones.length} aparelhos encontrados. Selecione um para consultar os vidros compatíveis.</p><div class="film-compatibility-phone-list">${phones.map((phone) => `<button class="film-compatibility-phone-option" type="button" data-film-id="${escapeHTML(phone.canonical_id)}"><strong>${escapeHTML(phone.name)}</strong><span>${escapeHTML(phone.brand_name)}${Number.isInteger(phone.glass_count) ? ` · ${phone.glass_count} compatibilidades` : ""}</span></button>`).join("")}</div>`;
+  const visibleSearches = filmRecentSearchesExpanded ? filmRecentSearches : filmRecentSearches.slice(0, 4);
+  list.innerHTML = visibleSearches.map((query) => `<button type="button" class="film-compatibility-recent-chip" data-film-recent="${escapeHTML(query)}">${escapeHTML(query)}</button>`).join("");
+  seeAll.hidden = filmRecentSearches.length <= 4;
+  seeAll.innerHTML = filmRecentSearchesExpanded ? `Ver menos <span aria-hidden="true">↑</span>` : `Ver todas <span aria-hidden="true">→</span>`;
+}
+function addFilmRecentSearch(query) {
+  loadFilmRecentSearches();
+  const normalizedQuery = normalizeSearchText(query);
+  filmRecentSearches = [query, ...filmRecentSearches.filter((item) => normalizeSearchText(item) !== normalizedQuery)].slice(0, 8);
+  try {
+    localStorage.setItem(FILM_RECENT_SEARCHES_KEY, JSON.stringify(filmRecentSearches));
+  } catch (error) {
+    console.warn("Não foi possível salvar o histórico de compatibilidade:", error);
+  }
+  renderFilmRecentSearches();
+}
+function selectQueVidrioPhone(phone, keepSuggestionsOpen = false) {
+  document.getElementById("film-compatibility-search").value = phone.name;
+  if (!keepSuggestionsOpen) document.getElementById("film-compatibility-suggestions").hidden = true;
+  addFilmRecentSearch(phone.name);
+  loadQueVidrioDetails(phone.canonical_id);
+}
+function renderQueVidrioSearchResults(phones, query) {
+  const suggestions = document.getElementById("film-compatibility-suggestions");
+  filmCompatibilityPhones = phones;
+  if (!phones.length) {
+    suggestions.innerHTML = `<div class="film-compatibility-suggestion-empty">Nenhum aparelho encontrado. Confira o modelo ou remova o filtro.</div>`;
+    suggestions.hidden = false;
+    showFilmCompatibilityMessage("Tente ajustar o modelo ou o fabricante.", "Nenhum aparelho encontrado");
+    return;
+  }
+  suggestions.innerHTML = `<p class="film-compatibility-suggestion-count">${phones.length} aparelhos encontrados</p>${phones.map((phone) => `<button class="film-compatibility-suggestion" type="button" data-film-id="${escapeHTML(phone.canonical_id)}"><span class="film-compatibility-brand-mark">${escapeHTML(phone.brand_name)}</span><strong>${escapeHTML(phone.name)}</strong></button>`).join("")}`;
+  suggestions.hidden = false;
+  showFilmCompatibilityMessage("Selecione um aparelho nos resultados da pesquisa para ver os modelos compatíveis.");
+  const typedQuery = document.getElementById("film-compatibility-search").value.trim();
+  const exactMatch = phones.find((phone) => normalizeSearchText(phone.name) === normalizeSearchText(typedQuery || query));
+  if (exactMatch) selectQueVidrioPhone(exactMatch, true);
 }
 function renderQueVidrioDetails(payload) {
   const matches = payload.matches.filter((match) => isQueVidrioPhone(match) && match.verified === true);
   const candidates = payload.dimension_candidates.filter((phone) => isQueVidrioPhone(phone) && phone.verified === false);
   const confidenceLabels = { confirmado: "Confirmado", probable: "Provável", reportado: "Reportado" };
-  const renderPhoneLink = (phone) => `<a href="${escapeHTML(queVidrioPageUrl(phone.url || phone.urls?.glass_page))}" target="_blank" rel="noopener noreferrer">Ver no QuéVidrio ↗</a>`;
-  const matchRows = matches.map((match) => {
+  const renderPhoneLink = (phone, label = "Ver no QuéVidrio ↗", className = "") => `<a class="${className}" href="${escapeHTML(queVidrioPageUrl(phone.comparison_url || phone.url || phone.urls?.glass_page))}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  const matchCards = matches.map((match, index) => {
     const sources = [];
     if (Array.isArray(match.sources?.manufacturers)) sources.push(...match.sources.manufacturers.filter((source) => typeof source === "string"));
     if (match.sources?.community) sources.push("comunidade");
-    const rating = Number.isFinite(match.rating) ? ` · Nota ${match.rating.toFixed(1)}/5` : "";
-    return `<tr><th scope="row">${escapeHTML(match.name)}</th><td><span class="film-compatibility-badge">${escapeHTML(confidenceLabels[match.confidence] || match.confidence_label || "Verificado")}</span><p>${escapeHTML(sources.length ? `Fontes: ${sources.join(", ")}` : "Compatibilidade verificada")}${escapeHTML(rating)}</p>${renderPhoneLink(match)}</td></tr>`;
+    const rating = Number.isFinite(match.rating) ? ` · ${match.rating.toFixed(1)}/5` : "";
+    const confidence = match.confidence || "";
+    const confidenceClass = confidence === "confirmado" ? "verified" : confidence === "probable" ? "probable" : "reported";
+    return `<article class="film-compatible-card${index >= 6 ? " film-compatible-card-extra" : ""}"><span class="film-model-phone" aria-hidden="true"><i></i></span><div class="film-compatible-card-copy"><h3>${escapeHTML(match.name)}</h3><span class="film-compatible-confidence ${confidenceClass}"><i aria-hidden="true">${confidenceClass === "verified" ? "✓" : confidenceClass === "probable" ? "!" : "?"}</i>${escapeHTML(confidenceLabels[confidence] || match.confidence_label || "Compatibilidade")}</span><p>${escapeHTML(sources.length ? `Fonte: ${sources.join(", ")}` : "Compatibilidade verificada")}${escapeHTML(rating)}</p>${renderPhoneLink(match, "Ver detalhes <span aria-hidden=\"true\">→</span>", "film-compatible-detail-link")}</div></article>`;
   }).join("");
   const candidatesList = candidates.length
-    ? `<section class="film-compatibility-candidates"><h3>Candidatos por medidas — não verificados</h3><p>As medidas são apenas uma indicação; estes modelos não devem ser considerados compatíveis sem confirmação.</p><ul>${candidates.map((phone) => `<li>${escapeHTML(phone.name)} — ${renderPhoneLink(phone)}</li>`).join("")}</ul></section>`
+    ? `<details class="film-compatibility-candidates"><summary>Candidatos por medidas (${candidates.length}) — não verificados</summary><p>As medidas são apenas uma indicação; estes modelos não devem ser considerados compatíveis sem confirmação.</p><ul>${candidates.map((phone) => `<li>${escapeHTML(phone.name)} — ${renderPhoneLink(phone)}</li>`).join("")}</ul></details>`
     : "";
-  const phoneLink = renderPhoneLink(payload.phone);
-  document.getElementById("film-compatibility-results").innerHTML = `<section class="film-compatibility-group"><h2>${escapeHTML(payload.phone.name)}</h2><div class="film-compatibility-detail-heading"><span>${matches.length} compatibilidades verificadas</span>${phoneLink}</div>${matches.length ? `<div class="film-compatibility-table-wrap"><table class="film-compatibility-table"><thead><tr><th scope="col">Modelo</th><th scope="col">Confiança e fonte</th></tr></thead><tbody>${matchRows}</tbody></table></div>` : `<p class="film-compatibility-no-matches">A API não encontrou outros modelos com compatibilidade verificada.</p>`}${candidatesList}</section><p class="film-compatibility-attribution">Dados fornecidos por <a href="https://www.quevidrio.com/metodologia" target="_blank" rel="noopener noreferrer">QuéVidrio</a>.</p>`;
+  document.getElementById("film-compatibility-results").innerHTML = `<div class="film-compatibility-selected"><header class="film-compatibility-selected-header"><span class="film-compatibility-selected-check" aria-hidden="true">✓</span><div><h2>${escapeHTML(payload.phone.name)}</h2><p>Modelo pesquisado</p></div><span class="film-compatibility-verified-label"><i aria-hidden="true">✓</i> Compatibilidade verificada</span></header><div class="film-compatibility-models-heading"><h3><span aria-hidden="true">▣</span> Modelos compatíveis (mesma película)</h3><span>Encontramos ${matches.length} ${matches.length === 1 ? "modelo compatível" : "modelos compatíveis"}</span></div>${matches.length ? `<div class="film-compatibility-model-grid">${matchCards}</div>${matches.length > 6 ? `<button class="film-compatibility-show-more" type="button" data-film-show-more="${matches.length}">Ver todos os ${matches.length} modelos <span aria-hidden="true">→</span></button>` : ""}` : `<div class="film-compatibility-no-matches">A API não encontrou outros modelos com compatibilidade verificada.</div>`}${candidatesList}<p class="film-compatibility-attribution">Dados fornecidos por <a href="https://www.quevidrio.com/metodologia" target="_blank" rel="noopener noreferrer">QuéVidrio</a>. ${renderPhoneLink(payload.phone)}</p></div>`;
 }
 async function loadQueVidrioDetails(canonicalId) {
   filmCompatibilityController?.abort();
@@ -981,7 +1037,7 @@ async function loadQueVidrioDetails(canonicalId) {
   } catch (error) {
     if (controller.signal.aborted) return;
     const results = document.getElementById("film-compatibility-results");
-    results.innerHTML = `<div class="empty-state"><strong>Não foi possível carregar as compatibilidades</strong>${escapeHTML(error.message)}<button class="film-compatibility-retry" type="button" data-film-retry-id="${escapeHTML(canonicalId)}">Tentar novamente</button></div>`;
+    results.innerHTML = `<div class="film-compatibility-status film-compatibility-error"><span class="film-compatibility-status-icon" aria-hidden="true">!</span><div><strong>Não foi possível carregar as compatibilidades</strong><p>${escapeHTML(error.message)}</p><button class="film-compatibility-retry" type="button" data-film-retry-id="${escapeHTML(canonicalId)}">Tentar novamente</button></div></div>`;
   }
 }
 async function searchQueVidrioPhones(query) {
@@ -996,33 +1052,57 @@ async function searchQueVidrioPhones(query) {
     const manufacturer = document.getElementById("film-compatibility-brand").value;
     const phones = payload.results.filter(isQueVidrioPhone)
       .filter((phone) => manufacturer === "all" || normalizeSearchText(phone.brand_name) === normalizeSearchText(manufacturer));
-    renderQueVidrioSearchResults(phones);
+    renderQueVidrioSearchResults(phones, query);
   } catch (error) {
     if (controller.signal.aborted) return;
-    const results = document.getElementById("film-compatibility-results");
-    results.innerHTML = `<div class="empty-state"><strong>Não foi possível consultar a API QuéVidrio</strong>${escapeHTML(error.message)}<button class="film-compatibility-retry" type="button" data-film-retry-search> Tentar novamente</button></div>`;
+    const suggestions = document.getElementById("film-compatibility-suggestions");
+    suggestions.innerHTML = `<div class="film-compatibility-suggestion-empty"><strong>Não foi possível consultar QuéVidrio</strong><p>${escapeHTML(error.message)}</p><button class="film-compatibility-retry" type="button" data-film-retry-search>Tentar novamente</button></div>`;
+    suggestions.hidden = false;
+    showFilmCompatibilityMessage("Confira sua conexão ou tente novamente.", "Falha na pesquisa");
   }
 }
-function renderFilmCompatibility() {
+function renderFilmCompatibility(immediate = false) {
   clearTimeout(filmCompatibilityTimer);
   filmCompatibilityController?.abort();
   const typedQuery = document.getElementById("film-compatibility-search").value.trim();
   const manufacturer = document.getElementById("film-compatibility-brand").value;
   const query = typedQuery || (manufacturer === "all" ? "" : manufacturer);
   if (!query) {
+    document.getElementById("film-compatibility-suggestions").hidden = true;
     showFilmCompatibilityMessage("Digite pelo menos 2 caracteres do modelo ou selecione um fabricante para pesquisar.");
     return;
   }
   if (query.length < 2) {
+    document.getElementById("film-compatibility-suggestions").hidden = true;
     showFilmCompatibilityMessage("Digite pelo menos 2 caracteres para iniciar a pesquisa.");
     return;
   }
+  const suggestions = document.getElementById("film-compatibility-suggestions");
+  suggestions.innerHTML = `<div class="film-compatibility-suggestion-empty">Pesquisando aparelhos...</div>`;
+  suggestions.hidden = false;
   showFilmCompatibilityMessage("Pesquisando aparelhos...");
   const normalizedBrand = normalizeSearchText(manufacturer);
   const searchQuery = typedQuery && manufacturer !== "all" && !normalizeSearchText(typedQuery).includes(normalizedBrand)
     ? `${manufacturer} ${typedQuery}`
     : query;
-  filmCompatibilityTimer = setTimeout(() => searchQueVidrioPhones(searchQuery), 300);
+  filmCompatibilityTimer = setTimeout(() => searchQueVidrioPhones(searchQuery), immediate ? 0 : 300);
+}
+function handleFilmCompatibilitySuggestionClick(event) {
+  const retry = event.target.closest("[data-film-retry-search]");
+  if (retry) {
+    renderFilmCompatibility(true);
+    return;
+  }
+  const option = event.target.closest("[data-film-id]");
+  const phone = filmCompatibilityPhones.find((item) => item.canonical_id === option?.dataset.filmId);
+  if (phone) selectQueVidrioPhone(phone);
+}
+function handleFilmCompatibilityRecentClick(event) {
+  const chip = event.target.closest("[data-film-recent]");
+  if (!chip) return;
+  document.getElementById("film-compatibility-search").value = chip.dataset.filmRecent;
+  document.getElementById("film-compatibility-brand").value = "all";
+  renderFilmCompatibility(true);
 }
 function openProductModal(id = "") {
   const product = state.products.find((item) => item.id === id);
@@ -1942,22 +2022,35 @@ document.getElementById("product-search").addEventListener("keydown", (event) =>
 });
 document.getElementById("inventory-search").addEventListener("input", renderProducts);
 document.getElementById("inventory-filter").addEventListener("change", renderProducts);
-document.getElementById("film-compatibility-search").addEventListener("input", renderFilmCompatibility);
-document.getElementById("film-compatibility-brand").addEventListener("change", renderFilmCompatibility);
+document.getElementById("film-compatibility-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  renderFilmCompatibility(true);
+});
+document.getElementById("film-compatibility-search").addEventListener("input", () => renderFilmCompatibility());
+document.getElementById("film-compatibility-search").addEventListener("keydown", (event) => {
+  if (event.key === "Escape") document.getElementById("film-compatibility-suggestions").hidden = true;
+});
+document.getElementById("film-compatibility-brand").addEventListener("change", () => renderFilmCompatibility());
+document.getElementById("film-compatibility-suggestions").addEventListener("click", handleFilmCompatibilitySuggestionClick);
 document.getElementById("film-compatibility-results").addEventListener("click", (event) => {
-  const retrySearch = event.target.closest("[data-film-retry-search]");
-  if (retrySearch) {
-    renderFilmCompatibility();
+  const showMore = event.target.closest("[data-film-show-more]");
+  if (showMore) {
+    const grid = document.querySelector(".film-compatibility-model-grid");
+    const expanded = grid.classList.toggle("expanded");
+    showMore.innerHTML = expanded ? `Mostrar menos <span aria-hidden="true">↑</span>` : `Ver todos os ${showMore.dataset.filmShowMore} modelos <span aria-hidden="true">→</span>`;
     return;
   }
   const retryDetails = event.target.closest("[data-film-retry-id]");
   if (retryDetails) {
     loadQueVidrioDetails(retryDetails.dataset.filmRetryId);
-    return;
   }
-  const phone = event.target.closest("[data-film-id]");
-  if (phone) loadQueVidrioDetails(phone.dataset.filmId);
 });
+document.getElementById("film-compatibility-recent-list").addEventListener("click", handleFilmCompatibilityRecentClick);
+document.getElementById("film-compatibility-see-all").addEventListener("click", () => {
+  filmRecentSearchesExpanded = !filmRecentSearchesExpanded;
+  renderFilmRecentSearches();
+});
+renderFilmRecentSearches();
 document.getElementById("customer-search").addEventListener("input", renderCustomers);
 document.querySelectorAll('input[type="tel"]').forEach((input) => input.addEventListener("input", formatPhoneInput));
 document.getElementById("login-email").addEventListener("input", (event) => {

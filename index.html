@@ -337,12 +337,47 @@
         </section>
 
         <section class="page" id="page-film-compatibility">
-          <div class="page-heading"><p class="eyebrow">CONSULTA DE COMPATIBILIDADE</p><h1>Compatibilidade de películas</h1><p class="heading-subtitle">Pesquise um aparelho para encontrar outros modelos que usam o mesmo corte de película.</p></div>
-          <article class="panel film-compatibility-panel">
-            <div class="film-compatibility-search-controls"><div><label class="field-label" for="film-compatibility-search">Pesquisar aparelho</label><input class="input-control film-compatibility-search" id="film-compatibility-search" type="search" autocomplete="off" placeholder="Digite o modelo, ex.: Samsung Galaxy A15"></div><div><label class="field-label" for="film-compatibility-brand">Fabricante</label><select class="select-control" id="film-compatibility-brand"><option value="all">Todos</option><option value="Samsung">Samsung</option><option value="Motorola">Motorola</option><option value="Xiaomi">Xiaomi</option><option value="Apple">Apple</option><option value="LG">LG</option><option value="Asus">Asus</option><option value="Oppo">Oppo</option></select></div></div>
-            <p class="film-compatibility-source">Pesquisa online pela API pública do <a href="https://www.quevidrio.com/metodologia" target="_blank" rel="noopener noreferrer">QuéVidrio</a>. Os candidatos por medidas são identificados como não verificados.</p>
-            <div class="film-compatibility-results" id="film-compatibility-results" aria-live="polite"><div class="empty-state">Digite um modelo ou selecione um fabricante para consultar os aparelhos que usam o mesmo corte de película.</div></div>
-          </article>
+          <div class="film-compatibility-dashboard">
+            <section class="film-compatibility-hero">
+              <div class="film-compatibility-hero-content">
+                <div class="film-compatibility-title">
+                  <span class="film-compatibility-title-icon" aria-hidden="true">✓</span>
+                  <div><p class="eyebrow">CONSULTA DE COMPATIBILIDADE</p><h1>Compatibilidade de Películas</h1><p>Encontre rapidamente quais aparelhos usam a mesma película.</p></div>
+                </div>
+                <form class="film-compatibility-search-controls" id="film-compatibility-form">
+                  <div class="film-compatibility-search-wrap">
+                    <label class="sr-only" for="film-compatibility-search">Pesquisar aparelho</label>
+                    <span class="film-compatibility-search-icon" aria-hidden="true">⌕</span>
+                    <input id="film-compatibility-search" type="search" autocomplete="off" placeholder="Digite o modelo, ex.: Samsung Galaxy A15">
+                    <div class="film-compatibility-suggestions" id="film-compatibility-suggestions" role="region" aria-label="Aparelhos encontrados" hidden></div>
+                  </div>
+                  <select class="film-compatibility-brand" id="film-compatibility-brand" aria-label="Filtrar por fabricante">
+                    <option value="all">Todos os fabricantes</option><option value="Samsung">Samsung</option><option value="Motorola">Motorola</option><option value="Xiaomi">Xiaomi</option><option value="Apple">Apple</option><option value="LG">LG</option><option value="Asus">Asus</option><option value="Oppo">Oppo</option>
+                  </select>
+                  <button class="film-compatibility-search-button" type="submit"><span aria-hidden="true">⌕</span> Pesquisar</button>
+                </form>
+              </div>
+              <div class="film-compatibility-hero-art" aria-hidden="true">
+                <div class="film-hero-phone film-hero-phone-back"><i></i><i></i><i></i></div>
+                <div class="film-hero-phone film-hero-phone-front"><i></i></div>
+              </div>
+            </section>
+            <section class="film-compatibility-results" id="film-compatibility-results" aria-live="polite">
+              <div class="film-compatibility-status"><span class="film-compatibility-status-icon" aria-hidden="true">⌕</span><div><strong>Pesquise um aparelho</strong><p>Digite o modelo ou escolha um fabricante para encontrar películas compatíveis.</p></div></div>
+            </section>
+            <div class="film-compatibility-bottom">
+              <section class="film-compatibility-recent-card">
+                <div class="film-compatibility-bottom-heading"><h2><span aria-hidden="true">◷</span> Pesquisas recentes</h2><button class="film-compatibility-see-all" id="film-compatibility-see-all" type="button" hidden>Ver todas <span aria-hidden="true">→</span></button></div>
+                <div class="film-compatibility-recent-list" id="film-compatibility-recent-list"><p class="film-compatibility-recent-empty">Suas pesquisas aparecerão aqui.</p></div>
+              </section>
+              <section class="film-compatibility-contribute-card">
+                <span class="film-compatibility-contribute-icon" aria-hidden="true">＋</span>
+                <div><h2>Não encontrou o aparelho?</h2><p>A consulta do QuéVidrio é somente leitura. Acesse o site para conhecer a metodologia e contribuir com a comunidade.</p></div>
+                <a href="https://www.quevidrio.com/" target="_blank" rel="noopener noreferrer">Acessar QuéVidrio <span aria-hidden="true">↗</span></a>
+              </section>
+            </div>
+            <p class="film-compatibility-source">Dados e critérios de compatibilidade fornecidos por <a href="https://www.quevidrio.com/metodologia" target="_blank" rel="noopener noreferrer">QuéVidrio</a>. Os candidatos por medidas são identificados como não verificados.</p>
+          </div>
         </section>
 
         <section class="page" id="page-hardware-test">
