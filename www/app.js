@@ -428,8 +428,8 @@ function renderCart() {
   document.getElementById("cart-item-label").textContent = `${count} ${count === 1 ? "item" : "itens"}`;
   document.getElementById("cart-items").innerHTML = items.map(({ product, quantity }, index) => `<tr><td>${index + 1}</td><td><strong>${escapeHTML(product.name)}</strong><small>${escapeHTML(product.sku || product.category)}</small></td><td><span class="table-quantity"><button type="button" data-quantity="-1" data-id="${escapeHTML(product.id)}" aria-label="Diminuir quantidade">−</button>${quantity}<button type="button" data-quantity="1" data-id="${escapeHTML(product.id)}" aria-label="Aumentar quantidade">＋</button></span></td><td>${money(product.price)}</td><td>${money(product.price * quantity)}</td><td><button type="button" class="remove-sale-item" data-remove-item="${escapeHTML(product.id)}" aria-label="Remover ${escapeHTML(product.name)}">▤</button></td></tr>`).join("");
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-  const rawDiscount = parseMoney(document.getElementById("discount-input").value);
-  const discount = Number.isFinite(rawDiscount) ? Math.min(Math.max(0, rawDiscount), subtotal) : 0;
+  const discountRate = Number(document.getElementById("discount-input").value);
+  const discount = Math.min(Math.round(Math.round(subtotal * 100) * discountRate / 100) / 100, subtotal);
   const total = Math.max(0, subtotal - discount);
   const paymentMethod = document.getElementById("payment-method").value;
   const paid = receivedAmount ?? total;
@@ -661,9 +661,9 @@ function finishSale() {
   const items = cart.map((item) => ({ ...item, product: item.isCustom ? item : state.products.find((product) => product.id === item.productId) }));
   if (!items.length || items.some((item) => !item.product || (!item.isCustom && item.product.kind !== "service" && item.quantity > item.product.stock))) return toast("Confira os itens e o estoque antes de finalizar.", "error");
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-  const parsedDiscount = readMoneyInput("discount-input");
-  if (!Number.isFinite(parsedDiscount)) return toast("Informe um desconto válido.", "error");
-  const discount = Math.min(Math.max(0, parsedDiscount), subtotal);
+  const discountRate = Number(document.getElementById("discount-input").value);
+  if (![0, 3, 4, 5].includes(discountRate)) return toast("Selecione um desconto válido.", "error");
+  const discount = Math.min(Math.round(Math.round(subtotal * 100) * discountRate / 100) / 100, subtotal);
   const total = subtotal - discount;
   if (document.getElementById("payment-method").value === "Dinheiro" && (receivedAmount ?? total) < total) return toast("O valor recebido é menor que o total da venda.", "error");
   if (document.getElementById("payment-method").value === "Pix") {
@@ -689,7 +689,7 @@ function finishSale() {
   saveState();
   cart = [];
   receivedAmount = null;
-  document.getElementById("discount-input").value = money(0);
+  document.getElementById("discount-input").value = "0";
   document.getElementById("sale-customer").value = "";
   document.getElementById("sale-confirmation-text").textContent = `Pedido #${sale.number} registrado em ${money(sale.total)}.`;
   document.getElementById("sale-receipt").textContent = `${sale.items.reduce((sum, item) => sum + item.quantity, 0)} itens · ${sale.payment} · ${sale.customerName} · Garantia: 3 meses (90 dias)`;
@@ -1682,7 +1682,7 @@ function exportReport() {
 function clearCurrentSale(resetCustomer = false) {
   cart = [];
   receivedAmount = null;
-  document.getElementById("discount-input").value = money(0);
+  document.getElementById("discount-input").value = "0";
   if (resetCustomer) document.getElementById("sale-customer").value = "";
   document.getElementById("payment-method").value = "Dinheiro";
   document.querySelectorAll("[data-sale-payment]").forEach((button) => button.classList.toggle("active", button.dataset.salePayment === "Dinheiro"));
@@ -1973,7 +1973,7 @@ document.getElementById("service-orders-body").addEventListener("change", (event
 });
 document.getElementById("chart-period").addEventListener("change", renderChart);
 document.getElementById("report-period").addEventListener("change", renderReports);
-document.getElementById("discount-input").addEventListener("input", renderCart);
+document.getElementById("discount-input").addEventListener("change", renderCart);
 document.getElementById("payment-received").addEventListener("input", (event) => {
   const value = parseMoney(event.target.value);
   receivedAmount = Math.max(0, Number.isFinite(value) ? value : 0);
