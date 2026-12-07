@@ -802,6 +802,114 @@ tbody tr:hover {
   font-size: 13px;
 }
 
+.film-compatibility-phone-list {
+  display: grid;
+  gap: 8px;
+}
+
+.film-compatibility-phone-option {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid #123f70;
+  border-radius: 8px;
+  background: #071b39;
+  color: #f5f8ff;
+  cursor: pointer;
+  text-align: left;
+}
+
+.film-compatibility-phone-option:hover,
+.film-compatibility-phone-option:focus-visible {
+  border-color: #18b8ff;
+  outline: none;
+}
+
+.film-compatibility-phone-option span,
+.film-compatibility-detail-heading,
+.film-compatibility-attribution {
+  color: #a7bfdd;
+  font-size: 12px;
+}
+
+.film-compatibility-detail-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.film-compatibility-detail-heading a,
+.film-compatibility-attribution a {
+  color: #18b8ff;
+}
+
+.film-compatibility-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #123f70;
+  color: #8bdcff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.film-compatibility-table tbody td p {
+  margin: 6px 0;
+  color: #a7bfdd;
+  font-size: 12px;
+}
+
+.film-compatibility-table tbody td a,
+.film-compatibility-candidates a {
+  color: #18b8ff;
+  font-size: 12px;
+}
+
+.film-compatibility-no-matches,
+.film-compatibility-candidates {
+  padding: 12px 14px;
+  color: #d5e4fa;
+}
+
+.film-compatibility-candidates {
+  border-top: 1px solid #123f70;
+}
+
+.film-compatibility-candidates h3 {
+  margin: 0 0 6px;
+  color: #f5f8ff;
+  font-size: 13px;
+}
+
+.film-compatibility-candidates p,
+.film-compatibility-candidates ul {
+  margin: 6px 0;
+  font-size: 12px;
+}
+
+.film-compatibility-candidates li + li {
+  margin-top: 6px;
+}
+
+.film-compatibility-attribution {
+  margin: 12px 0 0;
+}
+
+.film-compatibility-retry {
+  display: block;
+  margin: 12px auto 0;
+  padding: 8px 12px;
+  border: 1px solid #18b8ff;
+  border-radius: 6px;
+  background: transparent;
+  color: #18b8ff;
+  cursor: pointer;
+}
+
 .film-compatibility-table-wrap {
   overflow-x: auto;
   border: 1px solid #123f70;
@@ -965,11 +1073,41 @@ html[data-theme="light"] .sales-searchbar,
 html[data-theme="light"] .sales-card,
 html[data-theme="light"] .sale-items-card,
 html[data-theme="light"] .film-compatibility-table-wrap,
-html[data-theme="light"] .film-compatibility-group h2 {
+html[data-theme="light"] .film-compatibility-group h2,
+html[data-theme="light"] .film-compatibility-phone-option {
   border-color: #e4e6ef;
   background: #fff;
   color: #242432;
   box-shadow: 0 3px 14px #1d27450a;
+}
+html[data-theme="light"] .film-compatibility-detail-heading,
+html[data-theme="light"] .film-compatibility-phone-option span,
+html[data-theme="light"] .film-compatibility-candidates,
+html[data-theme="light"] .film-compatibility-attribution,
+html[data-theme="light"] .film-compatibility-table tbody td p {
+  color: #68677a;
+}
+html[data-theme="light"] .film-compatibility-candidates {
+  border-color: #e4e6ef;
+}
+html[data-theme="light"] .film-compatibility-candidates h3,
+html[data-theme="light"] .film-compatibility-no-matches {
+  color: #242432;
+}
+html[data-theme="light"] .film-compatibility-badge {
+  background: #e9f4ff;
+  color: #0758d1;
+}
+html[data-theme="light"] .film-compatibility-source a,
+html[data-theme="light"] .film-compatibility-detail-heading a,
+html[data-theme="light"] .film-compatibility-attribution a,
+html[data-theme="light"] .film-compatibility-table tbody td a,
+html[data-theme="light"] .film-compatibility-candidates a,
+html[data-theme="light"] .film-compatibility-retry {
+  color: #0758d1;
+}
+html[data-theme="light"] .film-compatibility-retry {
+  border-color: #0758d1;
 }
 html[data-theme="light"] .nav-link {
   color: #68677a;

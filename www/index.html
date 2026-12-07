@@ -21,7 +21,6 @@
   <link rel="stylesheet" href="styles.css">
   <script src="supabase-config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="film-compatibility-data.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -340,8 +339,8 @@
         <section class="page" id="page-film-compatibility">
           <div class="page-heading"><p class="eyebrow">CONSULTA DE COMPATIBILIDADE</p><h1>Compatibilidade de películas</h1><p class="heading-subtitle">Pesquise um aparelho para encontrar outros modelos que usam o mesmo corte de película.</p></div>
           <article class="panel film-compatibility-panel">
-            <div class="film-compatibility-search-controls"><div><label class="field-label" for="film-compatibility-search">Pesquisar aparelho</label><input class="input-control film-compatibility-search" id="film-compatibility-search" type="search" list="film-compatibility-models" autocomplete="off" placeholder="Digite o modelo, ex.: Samsung A02"><datalist id="film-compatibility-models"></datalist></div><div><label class="field-label" for="film-compatibility-brand">Fabricante</label><select class="select-control" id="film-compatibility-brand"><option value="all">Todos</option><option value="Samsung">Samsung</option><option value="Motorola">Motorola</option><option value="Xiaomi">Xiaomi</option><option value="Apple">Apple</option><option value="LG">LG</option><option value="Asus">Asus</option><option value="Oppo">Oppo</option></select></div></div>
-            <p class="film-compatibility-source">Tabela baseada no arquivo de compatibilidade fornecido.</p>
+            <div class="film-compatibility-search-controls"><div><label class="field-label" for="film-compatibility-search">Pesquisar aparelho</label><input class="input-control film-compatibility-search" id="film-compatibility-search" type="search" autocomplete="off" placeholder="Digite o modelo, ex.: Samsung Galaxy A15"></div><div><label class="field-label" for="film-compatibility-brand">Fabricante</label><select class="select-control" id="film-compatibility-brand"><option value="all">Todos</option><option value="Samsung">Samsung</option><option value="Motorola">Motorola</option><option value="Xiaomi">Xiaomi</option><option value="Apple">Apple</option><option value="LG">LG</option><option value="Asus">Asus</option><option value="Oppo">Oppo</option></select></div></div>
+            <p class="film-compatibility-source">Pesquisa online pela API pública do <a href="https://www.quevidrio.com/metodologia" target="_blank" rel="noopener noreferrer">QuéVidrio</a>. Os candidatos por medidas são identificados como não verificados.</p>
             <div class="film-compatibility-results" id="film-compatibility-results" aria-live="polite"><div class="empty-state">Digite um modelo ou selecione um fabricante para consultar os aparelhos que usam o mesmo corte de película.</div></div>
           </article>
         </section>
