@@ -1567,11 +1567,11 @@ function serviceOrderPdf(order) {
   pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${crossReferenceOffset}\n%%EOF`;
   return new Blob([pdf], { type: "application/pdf" });
 }
-function downloadServiceOrder(id, showSuccess = true, preparedPdf) {
+function downloadServiceOrder(id, showSuccess = true) {
   const order = state.serviceOrders.find((item) => item.id === id);
   if (!order) return toast("Não foi possível localizar esta ordem de serviço.", "error");
   try {
-    const blob = preparedPdf || serviceOrderPdf(order);
+    const blob = serviceOrderPdf(order);
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -1609,15 +1609,12 @@ function shareServiceOrder(id) {
   const order = state.serviceOrders.find((item) => item.id === id);
   if (!order) return toast("Não foi possível localizar esta ordem de serviço.", "error");
   const number = `OS-${String(order.number).padStart(4, "0")}`;
-  let pdf;
-  try {
-    pdf = serviceOrderPdf(order);
-  } catch (error) {
-    console.error("Não foi possível gerar o PDF da ordem de serviço:", error);
-    return toast("Não foi possível gerar o PDF da ordem de serviço.", "error");
-  }
   const device = [order.deviceType, order.deviceBrand, order.deviceModel || order.device].filter(Boolean).join(" ");
   const serial = order.serial || "Não informado";
+  const contactPhone = order.customerSecondaryPhone || order.customerPhone || order.phone || "";
+  const phoneDigits = String(contactPhone).replace(/\D/g, "");
+  const nationalPhone = /^55\d{10,11}$/.test(phoneDigits) ? phoneDigits.slice(2) : phoneDigits;
+  const whatsappPhone = /^\d{10,11}$/.test(nationalPhone) ? `55${nationalPhone}` : "";
   const trackingUrl = `https://zoom-tech-gestao.flot.app/tracking?id=${encodeURIComponent(String(order.number).padStart(4, "0"))}`;
   const lines = [
     `📋 ORDEM DE SERVIÇO · ${number}`,
@@ -1625,7 +1622,7 @@ function shareServiceOrder(id) {
     "",
     `👤 DADOS DO CLIENTE`,
     `Nome: ${order.customerName || "Não informado"}`,
-    `WhatsApp: ${order.phone ? formatPhone(order.phone) : "Não informado"}`,
+    `WhatsApp: ${contactPhone ? formatPhone(nationalPhone) || contactPhone : "Não informado"}`,
     "",
     `📱 APARELHO`,
     `Modelo: ${device || "Não informado"}`,
@@ -1650,15 +1647,19 @@ function shareServiceOrder(id) {
     trackingUrl,
   ].filter(Boolean);
   const text = lines.join("\n");
-  downloadServiceOrder(id, false, pdf);
+  const whatsappUrl = new URL("https://web.whatsapp.com/send");
+  if (whatsappPhone) whatsappUrl.searchParams.set("phone", whatsappPhone);
+  whatsappUrl.searchParams.set("text", text);
   const link = document.createElement("a");
-  link.href = `https://web.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+  link.href = whatsappUrl.toString();
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   document.body.append(link);
   link.click();
   link.remove();
-  toast("WhatsApp Web aberto. Anexe o PDF baixado à conversa.", "success");
+  toast(whatsappPhone
+    ? "WhatsApp Web aberto com os dados do cliente e a mensagem. Revise e envie."
+    : "WhatsApp Web aberto com a mensagem. Selecione o destinatário e envie.");
 }
 function openCustomerModal(id = "") {
   const customer = state.customers.find((item) => item.id === id);
