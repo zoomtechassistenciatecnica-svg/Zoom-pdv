@@ -1552,11 +1552,11 @@ function serviceOrderPdf(order) {
   pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${crossReferenceOffset}\n%%EOF`;
   return new Blob([pdf], { type: "application/pdf" });
 }
-function downloadServiceOrder(id, showSuccess = true) {
+function downloadServiceOrder(id, showSuccess = true, preparedPdf) {
   const order = state.serviceOrders.find((item) => item.id === id);
   if (!order) return toast("Não foi possível localizar esta ordem de serviço.", "error");
   try {
-    const blob = serviceOrderPdf(order);
+    const blob = preparedPdf || serviceOrderPdf(order);
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -1590,7 +1590,7 @@ function printServiceOrder(id) {
     toast("Não foi possível preparar a impressão da ordem de serviço.", "error");
   }
 }
-async function shareServiceOrder(id) {
+function shareServiceOrder(id) {
   const order = state.serviceOrders.find((item) => item.id === id);
   if (!order) return toast("Não foi possível localizar esta ordem de serviço.", "error");
   const number = `OS-${String(order.number).padStart(4, "0")}`;
@@ -1601,7 +1601,6 @@ async function shareServiceOrder(id) {
     console.error("Não foi possível gerar o PDF da ordem de serviço:", error);
     return toast("Não foi possível gerar o PDF da ordem de serviço.", "error");
   }
-  const filename = `ordem-de-servico-${String(order.number).padStart(4, "0")}.pdf`;
   const device = [order.deviceType, order.deviceBrand, order.deviceModel || order.device].filter(Boolean).join(" ");
   const serial = order.serial || "Não informado";
   const trackingUrl = `https://zoom-tech-gestao.flot.app/tracking?id=${encodeURIComponent(String(order.number).padStart(4, "0"))}`;
@@ -1636,30 +1635,15 @@ async function shareServiceOrder(id) {
     trackingUrl,
   ].filter(Boolean);
   const text = lines.join("\n");
-  if (typeof navigator.share === "function" && typeof File === "function") {
-    const file = new File([pdf], filename, { type: "application/pdf" });
-    if (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ title: `Ordem de serviço ${number}`, text, files: [file] });
-        return;
-      } catch (error) {
-        if (error && typeof error === "object" && "name" in error && error.name === "AbortError") return;
-        console.error("Não foi possível compartilhar o PDF da ordem de serviço:", error);
-        toast("Não foi possível compartilhar o PDF. O arquivo será baixado para você anexá-lo manualmente.", "error");
-        downloadServiceOrder(id, false);
-        return;
-      }
-    }
-  }
-  downloadServiceOrder(id, false);
+  downloadServiceOrder(id, false, pdf);
   const link = document.createElement("a");
-  link.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  link.href = `https://web.whatsapp.com/send?text=${encodeURIComponent(text)}`;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   document.body.append(link);
   link.click();
   link.remove();
-  toast("PDF baixado. Anexe o arquivo ao compartilhar a mensagem.", "success");
+  toast("WhatsApp Web aberto. Anexe o PDF baixado à conversa.", "success");
 }
 function openCustomerModal(id = "") {
   const customer = state.customers.find((item) => item.id === id);
