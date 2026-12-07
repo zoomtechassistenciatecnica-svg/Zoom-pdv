@@ -73,7 +73,60 @@ function formatPhoneInput(event) {
   }
   input.setSelectionRange(cursor, cursor);
 }
-const capitalizeWords = (value) => String(value ?? "").toLocaleLowerCase("pt-BR").replace(/(^|[\s'-])([a-záàâãéèêíïóôõöúçñ])/giu, (_, separator, letter) => separator + letter.toLocaleUpperCase("pt-BR"));
+const capitalizeWords = (value) => String(value ?? "").replace(/(^|[\s'-])([a-záàâãéèêíïóôõöúçñ])/giu, (_, separator, letter) => separator + letter.toLocaleUpperCase("pt-BR"));
+const productSearchTextCache = new WeakMap();
+const getProductSearchText = (product) => {
+  const name = String(product.name || "");
+  const sku = String(product.sku || "");
+  const category = String(product.category || "");
+  const cached = productSearchTextCache.get(product);
+  if (cached?.name === name && cached.sku === sku && cached.category === category) return cached.text;
+  const text = normalizeSearchText(`${name} ${sku} ${category}`);
+  productSearchTextCache.set(product, { name, sku, category, text });
+  return text;
+};
+const findProductMatches = (value) => {
+  const query = normalizeSearchText(value);
+  return query ? state.products.filter((product) => getProductSearchText(product).includes(query)) : state.products;
+};
+function applyTitleCaseInput(input) {
+  const start = input.selectionStart;
+  const end = input.selectionEnd;
+  const formatted = capitalizeWords(input.value);
+  if (formatted === input.value) return;
+  input.value = formatted;
+  if (start !== null && end !== null) input.setSelectionRange(start, end);
+}
+function addTitleCaseBehavior(input) {
+  input.addEventListener("input", (event) => {
+    if (!event.isComposing) applyTitleCaseInput(input);
+  });
+  input.addEventListener("compositionend", () => applyTitleCaseInput(input));
+}
+let qrCodeLibraryPromise = null;
+function loadQRCodeLibrary() {
+  if (typeof globalThis.QRCode === "function") return Promise.resolve(globalThis.QRCode);
+  if (!qrCodeLibraryPromise) {
+    qrCodeLibraryPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+      script.async = true;
+      script.onload = () => {
+        if (typeof globalThis.QRCode !== "function") {
+          reject(new Error("Gerador de QR Code indisponível."));
+          return;
+        }
+        resolve(globalThis.QRCode);
+      };
+      script.onerror = () => reject(new Error("Não foi possível carregar o gerador de QR Code."));
+      document.head.appendChild(script);
+    }).catch((error) => {
+      qrCodeLibraryPromise = null;
+      throw error;
+    });
+  }
+  return qrCodeLibraryPromise;
+}
 const formatPercent = (value) => {
   const digits = String(value ?? "").replace(/[^0-9]/g, "").slice(0, 3);
   if (!digits) return "";
@@ -105,6 +158,7 @@ let cart = [];
 let currentPage = "dashboard";
 let selectedProductId = null;
 let selectedQuantity = 1;
+let salesCustomerOptionsSource = null;
 let receivedAmount = null;
 let toastTimer;
 let productImagePromise = Promise.resolve();
@@ -295,10 +349,13 @@ function renderPayments() {
     return `<div><i style="background:${COLORS[index]}"></i>${escapeHTML(method)}<strong>${grand ? Math.round(totals[index] / grand * 100) : 0}%</strong></div>`;
   }).join("") || `<div style="grid-column:1/-1;color:#a7bfdd;text-align:center">Sem vendas no período</div>`;
 }
-function renderSales() {
-  const search = document.getElementById("product-search").value.trim().toLocaleLowerCase("pt-BR");
-  const filtered = state.products.filter((product) => !search || `${product.name} ${product.sku} ${product.category}`.toLocaleLowerCase("pt-BR").includes(search));
-  if (!state.products.some((product) => product.id === selectedProductId)) selectedProductId = null;
+function renderSales(searchMatches = null, renderCartContent = true) {
+  const search = normalizeSearchText(document.getElementById("product-search").value);
+  const filtered = searchMatches || findProductMatches(search);
+  const selectedProduct = search
+    ? filtered.find((product) => product.id === selectedProductId) || null
+    : state.products.find((product) => product.id === selectedProductId) || null;
+  if (!selectedProduct) selectedProductId = null;
   const suggestions = document.getElementById("product-suggestions");
   if (search && document.activeElement === document.getElementById("product-search")) {
     suggestions.innerHTML = filtered.length ? filtered.slice(0, 7).map((product) => `<button type="button" role="option" data-select-product="${escapeHTML(product.id)}"><span>${escapeHTML(product.emoji || "📦")}</span><span><strong>${escapeHTML(product.name)}</strong><small>${escapeHTML(product.sku || product.category)} · ${product.kind === "service" ? "Serviço técnico" : `${product.stock} un. em estoque`}</small></span><b>${money(product.price)}</b></button>`).join("") : `<div class="suggestion-empty">Nenhuma peça, acessório ou serviço encontrado.</div>`;
@@ -306,16 +363,18 @@ function renderSales() {
   } else {
     suggestions.hidden = true;
   }
-  renderSelectedProduct();
+  renderSelectedProduct(selectedProduct);
   const customerSelect = document.getElementById("sale-customer");
   const selectedCustomer = customerSelect.value;
-  customerSelect.innerHTML = `<option value="">Consumidor final</option>${state.customers.map((customer) => `<option value="${escapeHTML(customer.id)}">${escapeHTML(customer.name)}</option>`).join("")}`;
-  customerSelect.value = state.customers.some((customer) => customer.id === selectedCustomer) ? selectedCustomer : "";
-  document.getElementById("selected-customer-name").textContent = customerSelect.value ? state.customers.find((customer) => customer.id === customerSelect.value).name : "CONSUMIDOR FINAL";
-  renderCart();
+  if (salesCustomerOptionsSource !== state.customers) {
+    customerSelect.innerHTML = `<option value="">Consumidor final</option>${state.customers.map((customer) => `<option value="${escapeHTML(customer.id)}">${escapeHTML(customer.name)}</option>`).join("")}`;
+    salesCustomerOptionsSource = state.customers;
+  }
+  customerSelect.value = selectedCustomer;
+  document.getElementById("selected-customer-name").textContent = customerSelect.value ? customerSelect.selectedOptions[0]?.textContent || "CONSUMIDOR FINAL" : "CONSUMIDOR FINAL";
+  if (renderCartContent) renderCart();
 }
-function renderSelectedProduct() {
-  const product = state.products.find((item) => item.id === selectedProductId);
+function renderSelectedProduct(product = state.products.find((item) => item.id === selectedProductId)) {
   const container = document.getElementById("selected-product");
   if (!product) {
     container.innerHTML = "";
@@ -413,10 +472,10 @@ async function startPixPayment(saleId, customerId, discount, items) {
     document.getElementById("pix-sale-number").textContent = `#${String(data.sale_number).padStart(4, "0")}`;
     document.getElementById("pix-amount").textContent = money(Number(data.amount));
     document.getElementById("pix-copy-code").value = data.qr_code || "";
-    renderPixQr(data);
     setPixStatus("AGUARDANDO PAGAMENTO", "pending");
     document.getElementById("pix-approved-message").hidden = true;
     document.getElementById("pix-cancel-button").disabled = false;
+    await renderPixQr(data);
     if (!modal.open) modal.showModal();
     clearInterval(pixPollTimer);
     pixPollTimer = setInterval(pollPixStatus, 3000);
@@ -442,14 +501,20 @@ async function pixInvokeError(error, data, fallback = "A cobrança PIX foi recus
     ? message
     : fallback);
 }
-function renderPixQr(data) {
+async function renderPixQr(data) {
   const qrImage = document.getElementById("pix-qr-code");
   const code = String(data?.qr_code || "").trim();
   const base64 = String(data?.qr_code_base64 || "").trim();
 
-  const generateFromCopyPaste = () => {
-    const QrCode = globalThis.QRCode;
-    if (!code || typeof QrCode !== "function") return false;
+  const generateFromCopyPaste = async () => {
+    if (!code) return false;
+    let QrCode;
+    try {
+      QrCode = await loadQRCodeLibrary();
+    } catch (error) {
+      console.warn("Não foi possível carregar o gerador de QR Code PIX:", error);
+      return false;
+    }
     const container = document.createElement("div");
     container.setAttribute("aria-hidden", "true");
     container.style.position = "fixed";
@@ -478,10 +543,10 @@ function renderPixQr(data) {
 
   qrImage.hidden = true;
   if (base64) {
-    qrImage.onerror = () => {
+    qrImage.onerror = async () => {
       qrImage.onerror = null;
       qrImage.removeAttribute("src");
-      if (!generateFromCopyPaste()) {
+      if (!await generateFromCopyPaste()) {
         setPixStatus("Não foi possível exibir o QR Code. Use o código PIX copia e cola.", "error");
       }
     };
@@ -492,7 +557,7 @@ function renderPixQr(data) {
     return;
   }
 
-  if (!generateFromCopyPaste()) {
+  if (!await generateFromCopyPaste()) {
     setPixStatus("QR Code indisponível. Confira o código PIX copia e cola.", "error");
   }
 }
@@ -815,9 +880,9 @@ function sharePhoneDeal(id) {
 }
 
 function renderProducts() {
-  const search = document.getElementById("inventory-search").value.trim().toLocaleLowerCase("pt-BR");
+  const search = normalizeSearchText(document.getElementById("inventory-search").value);
   const filter = document.getElementById("inventory-filter").value;
-  const products = state.products.filter((product) => (!search || `${product.name} ${product.category} ${product.sku}`.toLocaleLowerCase("pt-BR").includes(search)) && (filter === "all" || (filter === "low" && product.kind !== "service" && product.stock > 0 && product.stock <= 5) || (filter === "out" && product.kind !== "service" && product.stock === 0)));
+  const products = state.products.filter((product) => (!search || getProductSearchText(product).includes(search)) && (filter === "all" || (filter === "low" && product.kind !== "service" && product.stock > 0 && product.stock <= 5) || (filter === "out" && product.kind !== "service" && product.stock === 0)));
   document.getElementById("product-total").textContent = String(state.products.length);
   document.getElementById("inventory-value").textContent = money(state.products.reduce((sum, product) => sum + product.cost * product.stock, 0));
   document.getElementById("product-low-total").textContent = String(state.products.filter((product) => product.kind !== "service" && product.stock <= 5).length);
@@ -1546,9 +1611,11 @@ function saveCustomer(event) {
   const item = { id: id || makeId(), name: document.getElementById("customer-name").value.trim(), email, phone: document.getElementById("customer-phone").value.trim(), address, zipCode, street, addressNumber, complement, neighborhood, city, state: addressState, document: document.getElementById("customer-document").value.trim(), createdAt: existing?.createdAt || dateKey(today) };
   if (existing) Object.assign(existing, item);
   else state.customers.unshift(item);
+  salesCustomerOptionsSource = null;
   saveState();
   document.getElementById("customer-modal").close();
   renderCustomers();
+  if (currentPage === "sales") renderSales();
   toast(existing ? "Cliente atualizado com sucesso." : "Cliente cadastrado com sucesso.");
 }
 function selectedReportSales() {
@@ -1672,13 +1739,13 @@ document.addEventListener("click", (event) => {
     renderCart();
   }
   if (target.id === "search-product-button") {
-    const query = document.getElementById("product-search").value.trim().toLocaleLowerCase("pt-BR");
+    const query = document.getElementById("product-search").value;
     if (!query) {
       selectedProductId = null;
       renderSales();
       return;
     }
-    const match = state.products.find((product) => !query || `${product.name} ${product.sku} ${product.category}`.toLocaleLowerCase("pt-BR").includes(query));
+    const match = findProductMatches(query)[0];
     if (match) {
       selectedProductId = match.id;
       selectedQuantity = 1;
@@ -1709,7 +1776,10 @@ document.addEventListener("click", (event) => {
     const customer = state.customers.find((item) => item.id === target.dataset.deleteCustomer);
     if (customer && confirm(`Excluir o cadastro de "${customer.name}"? O histórico das vendas será preservado.`)) {
       state.customers = state.customers.filter((item) => item.id !== customer.id);
-      saveState(); renderCustomers(); toast("Cliente excluído.");
+      salesCustomerOptionsSource = null;
+      saveState(); renderCustomers();
+      if (currentPage === "sales") renderSales();
+      toast("Cliente excluído.");
     }
   }
   if (target.id === "add-service-order-button") openServiceOrderModal();
@@ -1736,16 +1806,20 @@ document.getElementById("phone-deal-contact-cpf").addEventListener("input", (eve
 document.getElementById("phone-deal-contact-phone").addEventListener("input", formatPhoneInput);
 document.querySelectorAll('#phone-deal-form input:not([type="file"]):not([type="date"]):not([type="radio"]):not(.phone-deal-currency)').forEach((input) => {
   if (["contactCpf", "contactPhone", "batteryHealth"].includes(input.name)) return;
-  input.addEventListener("input", (event) => {
-    const input = event.currentTarget;
-    const start = input.selectionStart;
-    const before = input.value;
-    input.value = capitalizeWords(input.value);
-    if (document.activeElement === input && start !== null && before !== input.value) input.setSelectionRange(input.value.length, input.value.length);
-  });
+  addTitleCaseBehavior(input);
 });
 document.getElementById("phone-deal-form").elements.batteryHealth.addEventListener("input", (event) => { event.target.value = formatPercent(event.target.value); });
-document.querySelector('#phone-deal-form textarea[name="notes"]').addEventListener("input", (event) => { event.target.value = capitalizeWords(event.target.value); });
+addTitleCaseBehavior(document.querySelector('#phone-deal-form textarea[name="notes"]'));
+[
+  "register-name", "product-name", "product-category", "manual-sale-item-name",
+  "customer-name", "customer-street", "customer-address-number", "customer-complement", "customer-neighborhood", "customer-city",
+  "service-order-customer-name", "service-order-address", "service-order-device-brand", "service-order-device-model",
+  "service-order-condition", "service-order-accessories", "service-order-issue", "service-order-diagnosis",
+  "service-order-parts", "service-order-signature-technician", "service-order-signature-customer",
+].forEach((id) => {
+  const input = document.getElementById(id);
+  if (input) addTitleCaseBehavior(input);
+});
 document.querySelectorAll(".phone-deal-currency").forEach((input) => input.addEventListener("input", (event) => { event.target.value = formatRealInput(event.target.value); }));
 document.getElementById("phone-deal-search").addEventListener("input", renderPhoneDeals);
 document.getElementById("phone-deal-filter").addEventListener("change", renderPhoneDeals);
@@ -1773,16 +1847,11 @@ document.getElementById("phone-deal-photos").addEventListener("change", async (e
   input.value = "";
 });
 document.getElementById("product-search").addEventListener("input", () => {
-  const query = document.getElementById("product-search").value.trim().toLocaleLowerCase("pt-BR");
-  const match = state.products.find((product) => `${product.name} ${product.sku} ${product.category}`.toLocaleLowerCase("pt-BR").includes(query));
-  if (query && match) {
-    selectedProductId = match.id;
-    selectedQuantity = 1;
-  } else if (!query || !match) {
-    selectedProductId = null;
-    selectedQuantity = 1;
-  }
-  renderSales();
+  const input = document.getElementById("product-search");
+  const matches = findProductMatches(input.value);
+  selectedProductId = normalizeSearchText(input.value) ? matches[0]?.id || null : null;
+  selectedQuantity = 1;
+  renderSales(matches, false);
 });
 document.getElementById("product-search").addEventListener("focus", renderSales);
 document.getElementById("product-search").addEventListener("keydown", (event) => {
@@ -2044,7 +2113,7 @@ async function createHardwareDiagnosticLink(orderId) {
   inlineLink.value = url.toString();
   inlineShare.hidden = false;
   try {
-    const qrDataUrl = generateHardwareQrDataUrl(url.toString(), 260);
+    const qrDataUrl = await generateHardwareQrDataUrl(url.toString(), 260);
     qrImage.src = qrDataUrl;
     qrImage.hidden = false;
     inlineQrImage.src = qrDataUrl;
@@ -2058,8 +2127,8 @@ async function createHardwareDiagnosticLink(orderId) {
   }
   toast(`Link seguro criado para OS-${String(order.number).padStart(4, "0")}. Válido por 24 horas.`);
 }
-function generateHardwareQrDataUrl(text, size) {
-  const QrCode = globalThis.QRCode;
+async function generateHardwareQrDataUrl(text, size) {
+  const QrCode = await loadQRCodeLibrary();
   if (typeof QrCode !== "function" || !QrCode.CorrectLevel) {
     throw new Error("Gerador de QR Code indisponível.");
   }

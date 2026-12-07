@@ -710,7 +710,6 @@ tbody tr:hover {
 
 .modal::backdrop {
   background: #000a;
-  backdrop-filter: blur(3px);
 }
 
 .modal-close {
