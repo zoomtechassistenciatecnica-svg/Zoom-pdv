@@ -426,7 +426,7 @@ async function startPixPayment(saleId, customerId, discount, items) {
     renderCart();
   }
 }
-async function pixInvokeError(error, data) {
+async function pixInvokeError(error, data, fallback = "A cobrança PIX foi recusada pelo servidor. Verifique os logs da Edge Function.") {
   if (data?.error) return new Error(String(data.error));
   const context = error?.context;
   if (context && typeof context.clone === "function") {
@@ -438,7 +438,7 @@ async function pixInvokeError(error, data) {
   const message = String(error?.message || "").trim();
   return new Error(message && !message.includes("non-2xx")
     ? message
-    : "A cobrança PIX foi recusada pelo servidor. Verifique os logs da Edge Function.");
+    : fallback);
 }
 function renderPixQr(data) {
   const qrImage = document.getElementById("pix-qr-code");
@@ -490,7 +490,7 @@ async function pollPixStatus() {
     const { data, error } = await supabaseClient.functions.invoke("pix-status", {
       body: { paymentId: pixPayment.payment_id },
     });
-    if (error) throw error;
+    if (error) throw await pixInvokeError(error, data, "Não foi possível consultar o pagamento PIX.");
     if (data?.status === "approved") {
       if (data.finalized !== true) {
         setPixStatus("PAGAMENTO RECEBIDO · CONCLUINDO A VENDA", "pending");
@@ -533,7 +533,7 @@ async function pollPixStatus() {
     }
   } catch (error) {
     console.warn("Não foi possível consultar o PIX:", error);
-    setPixStatus("NÃO FOI POSSÍVEL ATUALIZAR O PIX · TENTANDO NOVAMENTE", "error");
+    setPixStatus(String(error?.message || "Não foi possível atualizar o PIX.").slice(0, 90), "error");
   } finally {
     pixPollInProgress = false;
   }
