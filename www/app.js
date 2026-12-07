@@ -421,10 +421,11 @@ function renderCart() {
   document.getElementById("cart-count").textContent = String(count);
   const items = cart.map((item) => ({ ...item, product: item.isCustom ? item : state.products.find((product) => product.id === item.productId) })).filter((item) => item.product);
   const saleInProgress = items.length > 0;
-  document.getElementById("sale-register-status").textContent = saleInProgress ? "Caixa em uso" : "Caixa livre";
+  document.getElementById("sale-register-status").textContent = saleInProgress ? "Caixa Ocupado" : "Caixa livre";
+  document.getElementById("sale-register-state").classList.toggle("is-busy", saleInProgress);
+  document.querySelector(".sale-items-table-wrap").classList.toggle("is-busy", saleInProgress);
   document.getElementById("sale-register-indicator").classList.toggle("is-busy", saleInProgress);
   document.getElementById("cart-item-label").textContent = `${count} ${count === 1 ? "item" : "itens"}`;
-  document.getElementById("sale-table-empty").hidden = items.length > 0;
   document.getElementById("cart-items").innerHTML = items.map(({ product, quantity }, index) => `<tr><td>${index + 1}</td><td><strong>${escapeHTML(product.name)}</strong><small>${escapeHTML(product.sku || product.category)}</small></td><td><span class="table-quantity"><button type="button" data-quantity="-1" data-id="${escapeHTML(product.id)}" aria-label="Diminuir quantidade">−</button>${quantity}<button type="button" data-quantity="1" data-id="${escapeHTML(product.id)}" aria-label="Aumentar quantidade">＋</button></span></td><td>${money(product.price)}</td><td>${money(product.price * quantity)}</td><td><button type="button" class="remove-sale-item" data-remove-item="${escapeHTML(product.id)}" aria-label="Remover ${escapeHTML(product.name)}">▤</button></td></tr>`).join("");
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const rawDiscount = parseMoney(document.getElementById("discount-input").value);
