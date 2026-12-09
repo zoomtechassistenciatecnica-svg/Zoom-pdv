@@ -1167,13 +1167,12 @@ function downloadReceipt(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function receiptWhatsAppUrl(phone, text, mobile) {
+  if (!mobile) return "https://web.whatsapp.com/";
   const digits = String(phone || "").replace(/\D/g, "");
   const phoneNumber = /^55\d{10,11}$/.test(digits) ? digits
     : /^\d{10,11}$/.test(digits) ? `55${digits}`
       : /^\d{12,15}$/.test(digits) ? digits : "";
-  const url = mobile ? new URL(phoneNumber ? `https://wa.me/${phoneNumber}` : "https://wa.me/")
-    : new URL("https://web.whatsapp.com/send");
-  if (!mobile && phoneNumber) url.searchParams.set("phone", phoneNumber);
+  const url = new URL(phoneNumber ? `https://wa.me/${phoneNumber}` : "https://wa.me/");
   url.searchParams.set("text", text);
   return url.toString();
 }
