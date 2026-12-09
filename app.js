@@ -853,24 +853,6 @@ async function savePhoneDeal(event) {
   renderPhoneDeals();
   toast("Negociação salva no banco de dados.");
 }
-function phoneDealShareText(item) {
-  return [
-    `*ZOOM TECH — ${item.direction.toUpperCase()} DE CELULAR*`,
-    `Aparelho: ${item.brand} ${item.model}`, `Cor: ${item.color || "Não informada"} | Armazenamento: ${item.storage || "Não informado"}`,
-    `IMEI 1: ${item.imei1 || "Não informado"}`, `IMEI 2: ${item.imei2 || "Não informado"}`,
-    `Número de série: ${item.serialNumber || "Não informado"}`, `Estado: ${item.deviceCondition || "Não informado"}`,
-    `Bateria: ${item.batteryHealth || "Não informada"}`, `Tela: ${item.screenCondition || "Não informada"}`,
-    `Carcaça: ${item.bodyCondition || "Não informada"}`, `Acessórios: ${item.accessories || "Não informados"}`,
-    `Cliente/vendedor: ${item.contactName}`, `Telefone: ${item.contactPhone || "Não informado"}`,
-    `CPF: ${item.contactCpf || "Não informado"}`, `Endereço: ${item.contactAddress || "Não informado"}`,
-    `Compra: ${phoneDealMoney(item.purchasePrice)} | Venda: ${phoneDealMoney(item.salePrice)}`,
-    `Pagamento: ${item.paymentMethod}`, `Data: ${formatDate(item.dealDate)}`, `Observações: ${item.notes || "Nenhuma"}`,
-    `Fotos cadastradas: ${(item.photos || []).length}`,
-    `Garantia: 3 meses (90 dias).`,
-    `Cobertura: defeitos de fabricação ou falhas cobertas pelo aparelho/serviço. Validade: apresentar este documento e o aparelho identificado. Não cobre mau uso, quedas, impactos, líquidos, alterações, reparo por terceiros, quebra física ou desgaste natural.`,
-    "Zoom Tech — Assistência Técnica"
-  ].join("\n");
-}
 const RECEIPT_BUSINESS_PHONE = "5574988270000";
 function receiptDateTime(value) {
   const date = value ? new Date(value) : new Date();
@@ -898,6 +880,7 @@ function phoneDealReceipt(item) {
     ],
     amountLabel: isPurchase ? "Valor pago:" : "Valor recebido:",
     amount: phoneDealMoney(isPurchase ? item.purchasePrice : item.salePrice),
+    linkLabel: "Contato Zoom Tech",
     qrUrl: `https://wa.me/${RECEIPT_BUSINESS_PHONE}`,
   };
 }
@@ -922,8 +905,35 @@ function serviceOrderReceipt(order) {
     ],
     amountLabel: "Valor do serviço:",
     amount: money(order.estimate || 0),
+    linkLabel: "Acompanhe a ordem de serviço",
     qrUrl: `https://zoom-tech-gestao.flot.app/tracking?id=${encodeURIComponent(String(order.number).padStart(4, "0"))}`,
   };
+}
+function paymentReceiptWhatsAppText(receipt) {
+  const clean = (value) => String(value || "Não informado").replace(/\s*\r?\n\s*/g, " / ");
+  return [
+    "*ZOOM TECH*",
+    "_ASSISTÊNCIA TÉCNICA_",
+    "━━━━━━━━━━━━━━━━━━━━",
+    `✅ *${clean(receipt.title)}*`,
+    `_${clean(receipt.subtitle)}_`,
+    "",
+    `*Data/Hora:* ${clean(receipt.dateTime)}`,
+    `*Nº do documento:* ${clean(receipt.number)}`,
+    `*Operador:* ${clean(receipt.operator)}`,
+    `*${clean(receipt.customerLabel)}:* ${clean(receipt.customer)}`,
+    "━━━━━━━━━━━━━━━━━━━━",
+    `🧾 *${clean(receipt.sectionTitle)}*`,
+    ...receipt.details.map(([label, value]) => `*${clean(label)}:* ${clean(value)}`),
+    "━━━━━━━━━━━━━━━━━━━━",
+    `💰 *${clean(receipt.amountLabel)} ${clean(receipt.amount)}*`,
+    "━━━━━━━━━━━━━━━━━━━━",
+    "_Volte sempre!_",
+    "*Zoom Tech*",
+    "_Tecnologia sempre com você!_",
+    `☎ (74) 98827-0000`,
+    `🔗 ${clean(receipt.linkLabel)}: ${receipt.qrUrl}`,
+  ].join("\n");
 }
 function paymentReceiptContent(receipt, qrDataUrl = "") {
   const value = (text) => escapeHTML(String(text || "Não informado")).replace(/\r?\n/g, "<br>");
@@ -1188,16 +1198,18 @@ function receiptWhatsAppUrl(phone, text, mobile) {
   url.searchParams.set("text", text);
   return url.toString();
 }
-async function shareReceiptOnWhatsApp(receipt, text, filename, phone = "") {
+async function shareReceiptOnWhatsApp(receipt, phone = "", extraNotice = "") {
+  const text = paymentReceiptWhatsAppText(receipt);
   const mobile = Boolean(navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+  const notice = extraNotice ? ` ${extraNotice}` : "";
   if (!mobile) {
     const whatsappWindow = window.open(receiptWhatsAppUrl(phone, text, false), "_blank");
     if (whatsappWindow) whatsappWindow.opener = null;
     try {
       await copyWhatsAppMessage(text);
       toast(whatsappWindow
-        ? "WhatsApp Web aberto. Mensagem copiada; cole na conversa com Ctrl+V."
-        : "Pop-up bloqueado. Abra web.whatsapp.com; a mensagem foi copiada para colar com Ctrl+V.",
+        ? `WhatsApp Web aberto. Comprovante em texto copiado; cole na conversa com Ctrl+V.${notice}`
+        : `Pop-up bloqueado. Abra web.whatsapp.com; o comprovante em texto foi copiado.${notice}`,
       whatsappWindow ? "success" : "error");
     } catch (error) {
       console.error("Não foi possível copiar a mensagem para o WhatsApp:", error);
@@ -1205,48 +1217,10 @@ async function shareReceiptOnWhatsApp(receipt, text, filename, phone = "") {
     }
     return;
   }
-  const sampleFile = typeof File === "function" ? new File([""], "comprovante.png", { type: "image/png" }) : null;
-  let canShareFile = false;
-  if (sampleFile && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
-    try { canShareFile = navigator.canShare({ files: [sampleFile] }); }
-    catch (error) { console.warn("Este navegador não aceita compartilhar arquivos diretamente:", error); }
-  }
-  let whatsappWindow = null;
-  let popupBlocked = false;
-  if (!canShareFile) {
-    whatsappWindow = window.open("about:blank", "_blank");
-    popupBlocked = !whatsappWindow;
-    if (whatsappWindow) whatsappWindow.opener = null;
-  }
-  try {
-    const blob = await createPaymentReceiptPng(receipt);
-    const file = typeof File === "function" ? new File([blob], filename, { type: "image/png" }) : null;
-    if (canShareFile && file) {
-      try {
-        await navigator.share({ files: [file], title: receipt.title, text });
-        toast("Comprovante compartilhado pelo menu do celular.");
-        return;
-      } catch (error) {
-        if (error.name === "AbortError") return;
-        console.warn("Não foi possível compartilhar o comprovante pelo menu do celular:", error);
-      }
-    }
-    const whatsappUrl = receiptWhatsAppUrl(phone, text, true);
-    if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(whatsappUrl);
-    else {
-      const openedWindow = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-      popupBlocked = !openedWindow;
-    }
-    downloadReceipt(blob, filename);
-    toast(popupBlocked
-      ? "O navegador bloqueou o WhatsApp. Permita pop-ups; o comprovante PNG foi baixado."
-      : "WhatsApp Web aberto e comprovante baixado. Anexe o PNG à conversa antes de enviar.",
-    popupBlocked ? "error" : "success");
-  } catch (error) {
-    if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
-    console.error("Não foi possível preparar o comprovante para compartilhar:", error);
-    toast(error.message || "Não foi possível preparar o comprovante para compartilhar.", "error");
-  }
+  const whatsappUrl = receiptWhatsAppUrl(phone, text, true);
+  const whatsappWindow = window.open(whatsappUrl, "_blank");
+  if (whatsappWindow) whatsappWindow.opener = null;
+  toast(`Comprovante em texto aberto no WhatsApp.${notice}`, whatsappWindow ? "success" : "error");
 }
 function phoneDealDocumentContent(item, qrDataUrl = "") {
   const receipt = phoneDealReceipt(item);
@@ -1293,10 +1267,8 @@ async function printPhoneDealDocument(id) {
 async function sharePhoneDeal(id) {
   const item = (state.phoneDeals || []).find((deal) => deal.id === id);
   if (!item) return toast("Não foi possível localizar esta negociação.", "error");
-  const text = phoneDealShareText(item);
-  const filename = `comprovante-${item.direction.toLocaleLowerCase("pt-BR")}-${String(item.id).slice(-8)}.png`;
-  await shareReceiptOnWhatsApp(phoneDealReceipt(item), text, filename, item.contactPhone);
-  if ((item.photos || []).length) toast("Anexe também as fotos do aparelho, se necessário.");
+  const photoNotice = (item.photos || []).length ? "As fotos do aparelho precisam ser enviadas separadamente." : "";
+  await shareReceiptOnWhatsApp(phoneDealReceipt(item), item.contactPhone, photoNotice);
 }
 
 function renderProducts() {
@@ -2005,51 +1977,11 @@ function printServiceOrder(id) {
 async function shareServiceOrder(id) {
   const order = state.serviceOrders.find((item) => item.id === id);
   if (!order) return toast("Não foi possível localizar esta ordem de serviço.", "error");
-  const number = `OS-${String(order.number).padStart(4, "0")}`;
-  const device = [order.deviceType, order.deviceBrand, order.deviceModel || order.device].filter(Boolean).join(" ");
-  const serial = order.serial || "Não informado";
   const contactPhone = order.customerSecondaryPhone || order.customerPhone || order.phone || "";
   const phoneDigits = String(contactPhone).replace(/\D/g, "");
   const nationalPhone = /^55\d{10,11}$/.test(phoneDigits) ? phoneDigits.slice(2) : phoneDigits;
   const whatsappPhone = /^\d{10,11}$/.test(nationalPhone) ? `55${nationalPhone}` : "";
-  const trackingUrl = `https://zoom-tech-gestao.flot.app/tracking?id=${encodeURIComponent(String(order.number).padStart(4, "0"))}`;
-  const lines = [
-    `📋 ORDEM DE SERVIÇO · ${number}`,
-    `Status: ${order.status || "Não informado"}`,
-    "",
-    `👤 DADOS DO CLIENTE`,
-    `Nome: ${order.customerName || "Não informado"}`,
-    `WhatsApp: ${contactPhone ? formatPhone(nationalPhone) || contactPhone : "Não informado"}`,
-    "",
-    `📱 APARELHO`,
-    `Modelo: ${device || "Não informado"}`,
-    `IMEI: ${serial}`,
-    "",
-    `🔧 REPARO`,
-    `Problema relatado: ${order.issue || "Não informado"}`,
-    `Diagnóstico: ${order.diagnosis || "Não informado"}`,
-    `Serviço: ${order.parts || "Não informado"}`,
-    `Peças utilizadas: ${order.partsTotal ? money(order.partsTotal) : "Não informado"}`,
-    "",
-    `💰 VALORES`,
-    `Serviço: ${money(order.labor || 0)}`,
-    `Peças: ${money(order.partsTotal || 0)}`,
-    `Total do orçamento: ${money(order.estimate || 0)}`,
-    "",
-    `🛡️ Garantia: 3 meses (90 dias).`,
-    `Cobertura: defeitos relacionados ao serviço realizado e às peças substituídas pela loja, contados a partir da entrega.`,
-    `Validade: apresentar esta OS e manter o aparelho identificado. Não cobre mau uso, quedas, impactos, líquidos, alterações, reparo por terceiros, quebra física ou danos posteriores.`,
-    "",
-    `🔍 Acompanhe o andamento da OS:`,
-    trackingUrl,
-  ].filter(Boolean);
-  const text = lines.join("\n");
-  await shareReceiptOnWhatsApp(
-    serviceOrderReceipt(order),
-    text,
-    `comprovante-${number.toLocaleLowerCase("pt-BR")}.png`,
-    whatsappPhone,
-  );
+  await shareReceiptOnWhatsApp(serviceOrderReceipt(order), whatsappPhone);
 }
 function openCustomerModal(id = "") {
   const customer = state.customers.find((item) => item.id === id);
