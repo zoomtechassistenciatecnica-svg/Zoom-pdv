@@ -1166,55 +1166,29 @@ async function createPaymentReceiptPng(receipt) {
     }, "image/png");
   });
 }
-async function copyWhatsAppMessage(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return;
-  } catch (error) {
-    console.warn("A cópia pela área de transferência do navegador falhou:", error);
-  }
-  const field = document.createElement("textarea");
-  field.value = text;
-  field.setAttribute("readonly", "");
-  field.style.position = "fixed";
-  field.style.left = "-9999px";
-  document.body.append(field);
-  field.select();
-  let copied = false;
-  try {
-    copied = document.execCommand("copy");
-  } finally {
-    field.remove();
-  }
-  if (!copied) throw new Error("Não foi possível copiar a mensagem. Copie os dados manualmente e tente novamente.");
-}
 function receiptWhatsAppUrl(phone, text, mobile) {
-  if (!mobile) return "https://web.whatsapp.com/";
   const digits = String(phone || "").replace(/\D/g, "");
   const phoneNumber = /^55\d{10,11}$/.test(digits) ? digits
     : /^\d{10,11}$/.test(digits) ? `55${digits}`
       : /^\d{12,15}$/.test(digits) ? digits : "";
-  const url = new URL(phoneNumber ? `https://wa.me/${phoneNumber}` : "https://wa.me/");
+  const url = mobile
+    ? new URL(phoneNumber ? `https://wa.me/${phoneNumber}` : "https://wa.me/")
+    : new URL("https://api.whatsapp.com/send/");
+  if (!mobile && phoneNumber) url.searchParams.set("phone", phoneNumber);
   url.searchParams.set("text", text);
   return url.toString();
 }
-async function shareReceiptOnWhatsApp(receipt, phone = "", extraNotice = "") {
+function shareReceiptOnWhatsApp(receipt, phone = "", extraNotice = "") {
   const text = paymentReceiptWhatsAppText(receipt);
   const mobile = Boolean(navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
   const notice = extraNotice ? ` ${extraNotice}` : "";
   if (!mobile) {
     const whatsappWindow = window.open(receiptWhatsAppUrl(phone, text, false), "_blank");
     if (whatsappWindow) whatsappWindow.opener = null;
-    try {
-      await copyWhatsAppMessage(text);
-      toast(whatsappWindow
-        ? `WhatsApp Web aberto. Comprovante em texto copiado; cole na conversa com Ctrl+V.${notice}`
-        : `Pop-up bloqueado. Abra web.whatsapp.com; o comprovante em texto foi copiado.${notice}`,
-      whatsappWindow ? "success" : "error");
-    } catch (error) {
-      console.error("Não foi possível copiar a mensagem para o WhatsApp:", error);
-      toast(error.message || "Não foi possível copiar a mensagem para o WhatsApp.", "error");
-    }
+    toast(whatsappWindow
+      ? `WhatsApp aberto com o comprovante em texto.${notice}`
+      : `O navegador bloqueou a abertura do WhatsApp. Permita pop-ups e tente novamente.${notice}`,
+    whatsappWindow ? "success" : "error");
     return;
   }
   const whatsappUrl = receiptWhatsAppUrl(phone, text, true);
