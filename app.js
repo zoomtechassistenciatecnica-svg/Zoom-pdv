@@ -1156,15 +1156,27 @@ async function createPaymentReceiptPng(receipt) {
     }, "image/png");
   });
 }
-function downloadReceipt(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+async function copyWhatsAppMessage(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch (error) {
+    console.warn("A cópia pela área de transferência do navegador falhou:", error);
+  }
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.setAttribute("readonly", "");
+  field.style.position = "fixed";
+  field.style.left = "-9999px";
+  document.body.append(field);
+  field.select();
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } finally {
+    field.remove();
+  }
+  if (!copied) throw new Error("Não foi possível copiar a mensagem. Copie os dados manualmente e tente novamente.");
 }
 function receiptWhatsAppUrl(phone, text, mobile) {
   if (!mobile) return "https://web.whatsapp.com/";
@@ -1178,9 +1190,24 @@ function receiptWhatsAppUrl(phone, text, mobile) {
 }
 async function shareReceiptOnWhatsApp(receipt, text, filename, phone = "") {
   const mobile = Boolean(navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+  if (!mobile) {
+    const whatsappWindow = window.open(receiptWhatsAppUrl(phone, text, false), "_blank");
+    if (whatsappWindow) whatsappWindow.opener = null;
+    try {
+      await copyWhatsAppMessage(text);
+      toast(whatsappWindow
+        ? "WhatsApp Web aberto. Mensagem copiada; cole na conversa com Ctrl+V."
+        : "Pop-up bloqueado. Abra web.whatsapp.com; a mensagem foi copiada para colar com Ctrl+V.",
+      whatsappWindow ? "success" : "error");
+    } catch (error) {
+      console.error("Não foi possível copiar a mensagem para o WhatsApp:", error);
+      toast(error.message || "Não foi possível copiar a mensagem para o WhatsApp.", "error");
+    }
+    return;
+  }
   const sampleFile = typeof File === "function" ? new File([""], "comprovante.png", { type: "image/png" }) : null;
   let canShareFile = false;
-  if (mobile && sampleFile && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+  if (sampleFile && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
     try { canShareFile = navigator.canShare({ files: [sampleFile] }); }
     catch (error) { console.warn("Este navegador não aceita compartilhar arquivos diretamente:", error); }
   }
@@ -1204,7 +1231,7 @@ async function shareReceiptOnWhatsApp(receipt, text, filename, phone = "") {
         console.warn("Não foi possível compartilhar o comprovante pelo menu do celular:", error);
       }
     }
-    const whatsappUrl = receiptWhatsAppUrl(phone, text, mobile);
+    const whatsappUrl = receiptWhatsAppUrl(phone, text, true);
     if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(whatsappUrl);
     else {
       const openedWindow = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
