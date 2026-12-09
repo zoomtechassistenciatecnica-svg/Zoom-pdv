@@ -1399,6 +1399,36 @@ html[data-theme="dark"] .access-pending-icon {
 .phone-deal-document-signatures strong{color:#263449;font-size:11px}
 .phone-deal-empty{text-align:center;padding:22px;color:#9291a0;font-size:11px}
 .phone-deal-stats .stat-card{min-width:0}
+.zoom-payment-receipt{width:min(100%,520px);margin:0 auto 15px;padding:24px 28px 20px;border:1px solid #e3e8ef;border-radius:12px;background:#fff;color:#172033;box-shadow:0 5px 20px #1d274510;font:14px/1.45 Arial,sans-serif}
+.zoom-receipt-brand{display:grid;justify-items:center;gap:2px;color:#0b3473}
+.zoom-receipt-brand strong{font-size:clamp(28px,6vw,42px);font-weight:800;letter-spacing:-1.5px}
+.zoom-receipt-brand strong span{color:#087cb3}
+.zoom-receipt-brand small{color:#163665;font-size:10px;font-weight:800;letter-spacing:1px}
+.zoom-receipt-divider{height:1px;margin:12px 0;background:#667085}
+.zoom-receipt-approved{text-align:center}
+.zoom-receipt-approved>span{width:58px;height:58px;display:grid;place-items:center;margin:15px auto 5px;border-radius:50%;background:#0caa61;color:#fff;font-size:42px;font-weight:700}
+.zoom-receipt-approved h1{margin:0;color:#099c58;font-size:clamp(21px,5vw,30px);line-height:1.15}
+.zoom-receipt-approved p{margin:4px 0 16px;color:#3e4b59;font-size:clamp(14px,3vw,20px)}
+.zoom-receipt-summary{margin:0 0 8px}
+.zoom-receipt-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:6px 0;border-bottom:1px solid #e2e6eb;color:#172033}
+.zoom-receipt-row span{flex:none}
+.zoom-receipt-row strong{text-align:right;overflow-wrap:anywhere}
+.zoom-receipt-transaction h2{display:flex;align-items:center;gap:9px;margin:16px 0 6px;color:#172033;font-size:17px}
+.zoom-receipt-transaction h2 span{font-size:22px}
+.zoom-receipt-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 0 0;padding:12px 0;border-bottom:1px solid #667085;color:#0b3473}
+.zoom-receipt-total strong:first-child{color:#172033;font-size:17px}
+.zoom-receipt-total strong:last-child{font-size:clamp(22px,6vw,34px);white-space:nowrap}
+.zoom-receipt-footer{display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;gap:18px;padding-top:12px;text-align:center}
+.zoom-receipt-qr{width:140px;height:140px;object-fit:contain;background:#fff}
+.zoom-receipt-qr-empty{display:grid;place-items:center;border:1px solid #cbd5e1;color:#64748b;font-size:20px;font-weight:700}
+.zoom-receipt-footer>div{display:grid;justify-items:center;gap:4px}
+.zoom-receipt-footer>div>strong{font-size:17px}
+.zoom-receipt-footer>div>b{color:#0b3473;font-size:23px;font-style:italic}
+.zoom-receipt-footer>div>span{color:#0b3473;font-size:14px;font-style:italic;font-weight:700}
+.zoom-receipt-footer a{color:#0b3473;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
+.phone-deal-document-photos{margin-top:20px}
+@media(max-width:520px){.zoom-payment-receipt{padding:18px 14px}.zoom-receipt-footer{grid-template-columns:100px minmax(0,1fr);gap:8px}.zoom-receipt-qr{width:100px;height:100px}.zoom-receipt-footer a{font-size:11px}}
+@media print{.zoom-payment-receipt{width:100%;margin:0 auto;box-shadow:none}.phone-deal-document-photos a{display:none}}
 @media(max-width:850px){.phone-deal-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.phone-deal-fields{grid-template-columns:1fr}.phone-deal-form-panel{padding:13px}.phone-deal-form-actions{flex-direction:column-reverse}.phone-deal-form-actions .button{width:100%}.phone-deal-photo-pick{align-items:flex-start;flex-direction:column}.phone-deal-history .inventory-toolbar{align-items:stretch;flex-direction:column}}
 

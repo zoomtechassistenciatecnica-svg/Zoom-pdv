@@ -871,41 +871,391 @@ function phoneDealShareText(item) {
     "Zoom Tech — Assistência Técnica"
   ].join("\n");
 }
-function phoneDealDocumentContent(item) {
+const RECEIPT_BUSINESS_PHONE = "5574988270000";
+function receiptDateTime(value) {
+  const date = value ? new Date(value) : new Date();
+  return Number.isNaN(date.getTime())
+    ? "Não informado"
+    : new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "medium" }).format(date);
+}
+function phoneDealReceipt(item) {
+  const isPurchase = item.direction === "Compra";
+  const receiptNumber = String(item.id || "NEGOCIACAO").replace(/[^a-z0-9]/gi, "").slice(-8).toUpperCase();
+  return {
+    title: isPurchase ? "Compra registrada!" : "Venda registrada!",
+    subtitle: "Obrigado por fazer negócio com a Zoom Tech!",
+    dateTime: receiptDateTime(item.createdAt || (item.dealDate ? `${item.dealDate}T12:00:00` : "")),
+    number: `NEG-${receiptNumber || "00000000"}`,
+    operator: currentUserFirstName || "Zoom Tech",
+    customerLabel: isPurchase ? "Vendedor" : "Comprador",
+    customer: item.contactName || "Não informado",
+    sectionTitle: isPurchase ? "Comprovante de Compra" : "Comprovante de Venda",
+    details: [
+      ["Aparelho", `${item.brand || ""} ${item.model || ""}`.trim() || "Não informado"],
+      ["IMEI", item.imei1 || "Não informado"],
+      ["Condição", item.deviceCondition || "Não informado"],
+      ["Forma de pagamento", item.paymentMethod || "Não informado"],
+    ],
+    amountLabel: isPurchase ? "Valor pago:" : "Valor recebido:",
+    amount: phoneDealMoney(isPurchase ? item.purchasePrice : item.salePrice),
+    qrUrl: `https://wa.me/${RECEIPT_BUSINESS_PHONE}`,
+  };
+}
+function serviceOrderReceipt(order) {
+  const number = `OS-${String(order.number).padStart(4, "0")}`;
+  const device = [order.deviceType, order.deviceBrand, order.deviceModel || order.device].filter(Boolean).join(" ");
+  return {
+    title: ["Pronta", "Concluída", "Entregue"].includes(order.status) ? "Serviço concluído!" : "Ordem de serviço registrada!",
+    subtitle: "Obrigado por escolher a Zoom Tech!",
+    dateTime: receiptDateTime(order.openedAt || order.createdAt),
+    number,
+    operator: currentUserFirstName || "Zoom Tech",
+    customerLabel: "Cliente",
+    customer: order.customerName || "Não informado",
+    sectionTitle: "Resumo do serviço",
+    details: [
+      ["Aparelho", device || "Não informado"],
+      ["Problema", order.issue || "Não informado"],
+      ["Serviço / peças", order.parts || order.diagnosis || "Em análise"],
+      ["Previsão", order.dueDate ? formatDate(order.dueDate) : "Não informada"],
+      ["Garantia", "3 meses (90 dias)"],
+    ],
+    amountLabel: "Valor do serviço:",
+    amount: money(order.estimate || 0),
+    qrUrl: `https://zoom-tech-gestao.flot.app/tracking?id=${encodeURIComponent(String(order.number).padStart(4, "0"))}`,
+  };
+}
+function paymentReceiptContent(receipt, qrDataUrl = "") {
   const value = (text) => escapeHTML(String(text || "Não informado")).replace(/\r?\n/g, "<br>");
-  const row = (label, text) => `<div class="phone-deal-document-row"><span>${escapeHTML(label)}</span><strong>${value(text)}</strong></div>`;
-  const transactionValue = item.direction === "Compra" ? item.purchasePrice : item.salePrice;
-  const otherParty = item.direction === "Compra" ? "Vendedor" : "Comprador";
-  const photos = (item.photos || []).map((photo, index) => `<figure><img src="${escapeHTML(photo)}" alt="Foto ${index + 1} do aparelho"><a href="${escapeHTML(photo)}" download="zoom-tech-aparelho-${index + 1}.jpg">Baixar foto ${index + 1}</a></figure>`).join("");
-  return `<article class="phone-deal-document">
-    <header class="phone-deal-document-header"><img src="Logo.png" alt="Zoom tech"><div><p>ZOOM TECH · ASSISTÊNCIA TÉCNICA</p><h1>Comprovante de ${item.direction.toLocaleLowerCase("pt-BR")} de celular</h1><span>Data da negociação: ${value(formatDate(item.dealDate || new Date().toISOString().slice(0, 10)))}</span></div></header>
-    <section><h2>Dados da negociação</h2>${row("Tipo", item.direction)}${row("Valor", phoneDealMoney(transactionValue))}${row("Pagamento", item.paymentMethod)}${row(otherParty, item.contactName)}${row("CPF", item.contactCpf)}${row("Telefone", item.contactPhone)}${row("Endereço", item.contactAddress)}</section>
-    <section><h2>Identificação do aparelho</h2>${row("Marca e modelo", `${item.brand || ""} ${item.model || ""}`.trim())}${row("Cor", item.color)}${row("Armazenamento", item.storage)}${row("IMEI 1", item.imei1)}${row("IMEI 2", item.imei2)}${row("Número de série", item.serialNumber)}</section>
-    <section><h2>Estado e acessórios</h2>${row("Condição", item.deviceCondition)}${row("Saúde da bateria", item.batteryHealth)}${row("Tela", item.screenCondition)}${row("Carcaça", item.bodyCondition)}${row("Acessórios", item.accessories)}${row("Observações", item.notes)}</section>
-    <section><h2>Garantia de 3 meses (90 dias)</h2>${row("Cobertura", "Defeitos de fabricação ou falhas cobertas pelo aparelho/serviço.")}${row("Validade", "Apresentar este documento e o aparelho identificado. Não cobre mau uso, quedas, impactos, líquidos, alterações, reparo por terceiros, quebra física ou desgaste natural.")}</section>
-    ${photos ? `<section class="phone-deal-document-photos"><h2>Fotos do aparelho</h2><div>${photos}</div></section>` : ""}
-    <p class="phone-deal-document-note">Registro da negociação conforme as informações cadastradas na plataforma. Para enviar as fotos pelo WhatsApp Web, baixe-as acima e anexe-as à conversa.</p>
-    <footer class="phone-deal-document-signatures"><div><span></span><strong>Zoom tech · Assistência técnica</strong></div><div><span></span><strong>${escapeHTML(otherParty)}</strong></div></footer>
+  const row = ([label, text]) => `<div class="zoom-receipt-row"><span>${escapeHTML(label)}</span><strong>${value(text)}</strong></div>`;
+  const qr = qrDataUrl
+    ? `<img class="zoom-receipt-qr" src="${escapeHTML(qrDataUrl)}" alt="QR Code para acompanhar ou entrar em contato">`
+    : `<div class="zoom-receipt-qr zoom-receipt-qr-empty" aria-label="QR Code indisponível">QR</div>`;
+  const summary = [
+    ["Data/Hora", receipt.dateTime],
+    ["Nº do documento", receipt.number],
+    ["Operador", receipt.operator],
+    [receipt.customerLabel, receipt.customer],
+  ];
+  return `<article class="zoom-payment-receipt">
+    <header class="zoom-receipt-brand"><strong><span>Zoom</span> Tech</strong><small>ASSISTÊNCIA TÉCNICA</small></header>
+    <div class="zoom-receipt-divider"></div>
+    <div class="zoom-receipt-approved"><span aria-hidden="true">✓</span><h1>${escapeHTML(receipt.title)}</h1><p>${escapeHTML(receipt.subtitle)}</p></div>
+    <div class="zoom-receipt-summary">${summary.map(row).join("")}</div>
+    <div class="zoom-receipt-divider"></div>
+    <section class="zoom-receipt-transaction"><h2><span aria-hidden="true">▤</span>${escapeHTML(receipt.sectionTitle)}</h2>${receipt.details.map(row).join("")}</section>
+    <div class="zoom-receipt-total"><strong>${escapeHTML(receipt.amountLabel)}</strong><strong>${escapeHTML(receipt.amount)}</strong></div>
+    <div class="zoom-receipt-divider"></div>
+    <footer class="zoom-receipt-footer">${qr}<div><strong>Volte sempre!</strong><b>Zoom Tech</b><span>Tecnologia sempre<br>com você!</span><a href="https://wa.me/${RECEIPT_BUSINESS_PHONE}">☎ (74) 98827-0000</a></div></footer>
   </article>`;
 }
-function openPhoneDealDocument(id) {
+function wrapReceiptText(value, maxCharacters) {
+  const words = String(value || "Não informado").split(/\s+/);
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    if (word.length > maxCharacters) {
+      if (line) lines.push(line);
+      line = "";
+      for (let index = 0; index < word.length; index += maxCharacters) lines.push(word.slice(index, index + maxCharacters));
+    } else if (line && `${line} ${word}`.length > maxCharacters) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : ["Não informado"];
+}
+async function createPaymentReceiptPng(receipt) {
+  let qrImage = null;
+  try {
+    const qrDataUrl = await generateHardwareQrDataUrl(receipt.qrUrl, 240);
+    qrImage = new Image();
+    qrImage.src = qrDataUrl;
+    await qrImage.decode();
+  } catch (error) {
+    console.warn("Não foi possível gerar o QR Code do comprovante:", error);
+  }
+
+  const width = 900;
+  const left = 112;
+  const right = width - left;
+  const prepareRows = (rows) => rows.map(([label, text]) => ({
+    label,
+    lines: wrapReceiptText(text, 34),
+  }));
+  const summaryRows = prepareRows([
+    ["Data/Hora", receipt.dateTime],
+    ["Nº do documento", receipt.number],
+    ["Operador", receipt.operator],
+    [receipt.customerLabel, receipt.customer],
+  ]);
+  const detailRows = prepareRows(receipt.details);
+  const rowsHeight = (rows) => rows.reduce((height, row) => height + Math.max(48, row.lines.length * 28 + 12), 0);
+  const titleLines = wrapReceiptText(receipt.title, 28);
+  const subtitleLines = wrapReceiptText(receipt.subtitle, 48);
+  const summaryY = 390 + titleLines.length * 48 + subtitleLines.length * 34 + 18;
+  const dividerY = summaryY + rowsHeight(summaryRows) + 10;
+  const sectionY = dividerY + 58;
+  const detailsY = sectionY + 35;
+  const amountY = detailsY + rowsHeight(detailRows) + 50;
+  const footerY = amountY + 105;
+  const height = footerY + 210;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Não foi possível criar a imagem do comprovante.");
+
+  context.fillStyle = "#f3ece2";
+  context.fillRect(0, 0, width, height);
+  context.save();
+  context.shadowColor = "rgba(35, 40, 50, .2)";
+  context.shadowBlur = 20;
+  context.shadowOffsetY = 8;
+  context.beginPath();
+  context.moveTo(left, 58);
+  for (let x = left; x <= right; x += 28) {
+    context.lineTo(Math.min(x + 14, right), 42);
+    context.lineTo(Math.min(x + 28, right), 58);
+  }
+  context.lineTo(right, height - 58);
+  for (let x = right; x >= left; x -= 28) {
+    context.lineTo(Math.max(x - 14, left), height - 42);
+    context.lineTo(Math.max(x - 28, left), height - 58);
+  }
+  context.closePath();
+  context.fillStyle = "#fff";
+  context.fill();
+  context.restore();
+
+  context.textAlign = "center";
+  context.fillStyle = "#0b3473";
+  context.font = "bold 68px Arial, sans-serif";
+  const zoomWidth = context.measureText("Zoom").width;
+  const techWidth = context.measureText(" Tech").width;
+  context.fillText("Zoom", width / 2 - techWidth / 2, 132);
+  context.fillStyle = "#078bd4";
+  context.fillText(" Tech", width / 2 + zoomWidth / 2, 132);
+  context.font = "bold 24px Arial, sans-serif";
+  context.fillStyle = "#163665";
+  context.fillText("ASSISTÊNCIA TÉCNICA", width / 2, 174);
+  context.strokeStyle = "#163665";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(left + 15, 208);
+  context.lineTo(right - 15, 208);
+  context.stroke();
+
+  context.fillStyle = "#0caa61";
+  context.beginPath();
+  context.arc(width / 2, 286, 52, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#fff";
+  context.lineWidth = 12;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.beginPath();
+  context.moveTo(width / 2 - 23, 286);
+  context.lineTo(width / 2 - 7, 303);
+  context.lineTo(width / 2 + 27, 267);
+  context.stroke();
+
+  context.fillStyle = "#0b9e58";
+  context.font = "bold 42px Arial, sans-serif";
+  titleLines.forEach((line, index) => context.fillText(line, width / 2, 390 + index * 46));
+  context.fillStyle = "#3e4b59";
+  context.font = "30px Arial, sans-serif";
+  const subtitleStart = 390 + titleLines.length * 46 + 4;
+  subtitleLines.forEach((line, index) => context.fillText(line, width / 2, subtitleStart + index * 34));
+
+  const drawRows = (rows, startY) => {
+    let y = startY;
+    for (const row of rows) {
+      const rowHeight = Math.max(48, row.lines.length * 28 + 12);
+      context.textAlign = "left";
+      context.font = "27px Arial, sans-serif";
+      context.fillStyle = "#141b25";
+      context.fillText(`${row.label}:`, left + 10, y + 31);
+      context.textAlign = "right";
+      context.font = "27px Arial, sans-serif";
+      row.lines.forEach((line, index) => context.fillText(line, right - 10, y + 31 + index * 28));
+      context.strokeStyle = "#d1d7de";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(left + 10, y + rowHeight);
+      context.lineTo(right - 10, y + rowHeight);
+      context.stroke();
+      y += rowHeight;
+    }
+  };
+  drawRows(summaryRows, summaryY);
+  context.strokeStyle = "#596675";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(left + 10, dividerY);
+  context.lineTo(right - 10, dividerY);
+  context.stroke();
+  context.textAlign = "left";
+  context.fillStyle = "#122847";
+  context.font = "bold 29px Arial, sans-serif";
+  context.fillText(receipt.sectionTitle, left + 10, sectionY);
+  drawRows(detailRows, detailsY);
+
+  context.strokeStyle = "#596675";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(left + 10, amountY - 24);
+  context.lineTo(right - 10, amountY - 24);
+  context.stroke();
+  context.textAlign = "left";
+  context.fillStyle = "#111923";
+  context.font = "bold 34px Arial, sans-serif";
+  context.fillText(receipt.amountLabel, left + 10, amountY + 20);
+  context.textAlign = "right";
+  context.fillStyle = "#0b3473";
+  context.font = "bold 48px Arial, sans-serif";
+  context.fillText(receipt.amount, right - 10, amountY + 24);
+  context.strokeStyle = "#596675";
+  context.beginPath();
+  context.moveTo(left + 10, amountY + 52);
+  context.lineTo(right - 10, amountY + 52);
+  context.stroke();
+
+  if (qrImage) context.drawImage(qrImage, left + 10, footerY + 12, 150, 150);
+  else {
+    context.strokeStyle = "#cbd5e1";
+    context.strokeRect(left + 10, footerY + 12, 150, 150);
+    context.textAlign = "center";
+    context.fillStyle = "#64748b";
+    context.font = "16px Arial, sans-serif";
+    context.fillText("QR Code indisponível", left + 85, footerY + 92);
+  }
+  context.textAlign = "center";
+  context.fillStyle = "#111923";
+  context.font = "bold 29px Arial, sans-serif";
+  context.fillText("Volte sempre!", 530, footerY + 25);
+  context.fillStyle = "#0b3473";
+  context.font = "bold italic 38px Arial, sans-serif";
+  context.fillText("Zoom Tech", 530, footerY + 70);
+  context.font = "italic bold 24px Arial, sans-serif";
+  context.fillText("Tecnologia sempre com você!", 530, footerY + 112);
+  context.fillStyle = "#078c58";
+  context.font = "bold 25px Arial, sans-serif";
+  context.fillText("☎", 410, footerY + 157);
+  context.fillStyle = "#0b3473";
+  context.textAlign = "left";
+  context.fillText("(74) 98827-0000", 435, footerY + 157);
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Não foi possível exportar a imagem do comprovante."));
+    }, "image/png");
+  });
+}
+function downloadReceipt(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function receiptWhatsAppUrl(phone, text, mobile) {
+  const digits = String(phone || "").replace(/\D/g, "");
+  const phoneNumber = /^55\d{10,11}$/.test(digits) ? digits
+    : /^\d{10,11}$/.test(digits) ? `55${digits}`
+      : /^\d{12,15}$/.test(digits) ? digits : "";
+  const url = mobile ? new URL(phoneNumber ? `https://wa.me/${phoneNumber}` : "https://wa.me/")
+    : new URL("https://web.whatsapp.com/send");
+  if (!mobile && phoneNumber) url.searchParams.set("phone", phoneNumber);
+  url.searchParams.set("text", text);
+  return url.toString();
+}
+async function shareReceiptOnWhatsApp(receipt, text, filename, phone = "") {
+  const mobile = Boolean(navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+  const sampleFile = typeof File === "function" ? new File([""], "comprovante.png", { type: "image/png" }) : null;
+  let canShareFile = false;
+  if (mobile && sampleFile && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+    try { canShareFile = navigator.canShare({ files: [sampleFile] }); }
+    catch (error) { console.warn("Este navegador não aceita compartilhar arquivos diretamente:", error); }
+  }
+  let whatsappWindow = null;
+  let popupBlocked = false;
+  if (!canShareFile) {
+    whatsappWindow = window.open("about:blank", "_blank");
+    popupBlocked = !whatsappWindow;
+    if (whatsappWindow) whatsappWindow.opener = null;
+  }
+  try {
+    const blob = await createPaymentReceiptPng(receipt);
+    const file = typeof File === "function" ? new File([blob], filename, { type: "image/png" }) : null;
+    if (canShareFile && file) {
+      try {
+        await navigator.share({ files: [file], title: receipt.title, text });
+        toast("Comprovante compartilhado pelo menu do celular.");
+        return;
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        console.warn("Não foi possível compartilhar o comprovante pelo menu do celular:", error);
+      }
+    }
+    const whatsappUrl = receiptWhatsAppUrl(phone, text, mobile);
+    if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(whatsappUrl);
+    else {
+      const openedWindow = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+      popupBlocked = !openedWindow;
+    }
+    downloadReceipt(blob, filename);
+    toast(popupBlocked
+      ? "O navegador bloqueou o WhatsApp. Permita pop-ups; o comprovante PNG foi baixado."
+      : "WhatsApp Web aberto e comprovante baixado. Anexe o PNG à conversa antes de enviar.",
+    popupBlocked ? "error" : "success");
+  } catch (error) {
+    if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+    console.error("Não foi possível preparar o comprovante para compartilhar:", error);
+    toast(error.message || "Não foi possível preparar o comprovante para compartilhar.", "error");
+  }
+}
+function phoneDealDocumentContent(item, qrDataUrl = "") {
+  const receipt = phoneDealReceipt(item);
+  const photos = (item.photos || []).map((photo, index) => `<figure><img src="${escapeHTML(photo)}" alt="Foto ${index + 1} do aparelho"><a href="${escapeHTML(photo)}" download="zoom-tech-aparelho-${index + 1}.jpg">Baixar foto ${index + 1}</a></figure>`).join("");
+  return `${paymentReceiptContent(receipt, qrDataUrl)}${photos ? `<section class="phone-deal-document-photos"><h2>Fotos do aparelho</h2><div>${photos}</div></section>` : ""}`;
+}
+async function openPhoneDealDocument(id) {
   const item = (state.phoneDeals || []).find((deal) => deal.id === id);
   if (!item) return toast("Não foi possível localizar esta negociação.", "error");
   document.getElementById("phone-deal-document-content").innerHTML = phoneDealDocumentContent(item);
   document.getElementById("print-phone-deal-document").dataset.printPhoneDeal = item.id;
   document.getElementById("share-phone-deal-document").dataset.sharePhoneDeal = item.id;
   document.getElementById("phone-deal-document-modal").showModal();
+  try {
+    const qrDataUrl = await generateHardwareQrDataUrl(phoneDealReceipt(item).qrUrl, 200);
+    if (document.getElementById("phone-deal-document-modal").open
+      && document.getElementById("share-phone-deal-document").dataset.sharePhoneDeal === item.id) {
+      document.getElementById("phone-deal-document-content").innerHTML = phoneDealDocumentContent(item, qrDataUrl);
+    }
+  } catch (error) {
+    console.warn("Não foi possível gerar o QR Code do comprovante:", error);
+  }
 }
-function printPhoneDealDocument(id) {
+async function printPhoneDealDocument(id) {
   const item = (state.phoneDeals || []).find((deal) => deal.id === id);
   if (!item) return toast("Não foi possível localizar esta negociação.", "error");
   const printWindow = window.open("", "_blank");
   if (!printWindow) return toast("O navegador bloqueou a janela do documento. Permita pop-ups e tente novamente.", "error");
   try {
+    let qrDataUrl = "";
+    try { qrDataUrl = await generateHardwareQrDataUrl(phoneDealReceipt(item).qrUrl, 200); }
+    catch (error) { console.warn("Não foi possível gerar o QR Code do comprovante:", error); }
+    const stylesheet = escapeHTML(new URL("styles.css", window.location.href).toString());
     printWindow.document.open();
-    printWindow.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Documento de ${escapeHTML(item.direction.toLocaleLowerCase("pt-BR"))} - ${escapeHTML(item.brand)} ${escapeHTML(item.model)}</title><style>
-      @page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:13px Arial,sans-serif;color:#172033;margin:0}.phone-deal-document{max-width:760px;margin:auto}.phone-deal-document-header{display:flex;align-items:center;gap:18px;border-bottom:2px solid #1688e9;padding-bottom:16px}.phone-deal-document-header img{width:72px;height:72px;object-fit:contain}.phone-deal-document-header p{margin:0 0 6px;color:#667085;font-size:10px;font-weight:bold;letter-spacing:1px}.phone-deal-document-header h1{margin:0 0 6px;font-size:21px;text-transform:capitalize}.phone-deal-document-header span{color:#667085}.phone-deal-document section{margin-top:20px;break-inside:avoid}.phone-deal-document section h2{margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid #dfe5ec;color:#334155;font-size:14px}.phone-deal-document-row{display:grid;grid-template-columns:180px 1fr;gap:12px;padding:6px 0;border-bottom:1px solid #eef0f3}.phone-deal-document-row span{color:#667085}.phone-deal-document-row strong{font-weight:600;overflow-wrap:anywhere}.phone-deal-document-photos>div{display:flex;flex-wrap:wrap;gap:10px}.phone-deal-document-photos figure{margin:0}.phone-deal-document-photos img{width:150px;height:150px;object-fit:contain;border:1px solid #dfe5ec;border-radius:6px}.phone-deal-document-photos a{display:none}.phone-deal-document-note{margin-top:22px;color:#667085;font-size:11px}.phone-deal-document-signatures{display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:55px;text-align:center}.phone-deal-document-signatures span{display:block;border-top:1px solid #475467;margin-bottom:8px}.phone-deal-document-signatures strong{font-size:11px}
-    </style></head><body>${phoneDealDocumentContent(item)}</body></html>`);
+    printWindow.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comprovante de ${escapeHTML(item.direction.toLocaleLowerCase("pt-BR"))} - ${escapeHTML(item.brand)} ${escapeHTML(item.model)}</title><link rel="stylesheet" href="${stylesheet}"><style>@page{size:A5 portrait;margin:8mm}body{background:#f3ece2!important}.zoom-payment-receipt{margin:0 auto}.phone-deal-document-photos{break-before:page}</style></head><body>${phoneDealDocumentContent(item, qrDataUrl)}</body></html>`);
     printWindow.document.close();
     setTimeout(() => { printWindow.focus(); printWindow.print(); }, 300);
   } catch (error) {
@@ -914,13 +1264,13 @@ function printPhoneDealDocument(id) {
     toast("Não foi possível preparar o documento da negociação.", "error");
   }
 }
-function sharePhoneDeal(id) {
+async function sharePhoneDeal(id) {
   const item = (state.phoneDeals || []).find((deal) => deal.id === id);
-  if (!item) return;
+  if (!item) return toast("Não foi possível localizar esta negociação.", "error");
   const text = phoneDealShareText(item);
-  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-  window.open(url, "_blank", "noopener,noreferrer");
-  if ((item.photos || []).length) toast("WhatsApp aberto com a mensagem. As fotos estão no documento da negociação; baixe-as e anexe-as à conversa.");
+  const filename = `comprovante-${item.direction.toLocaleLowerCase("pt-BR")}-${String(item.id).slice(-8)}.png`;
+  await shareReceiptOnWhatsApp(phoneDealReceipt(item), text, filename, item.contactPhone);
+  if ((item.photos || []).length) toast("Anexe também as fotos do aparelho, se necessário.");
 }
 
 function renderProducts() {
@@ -1626,7 +1976,7 @@ function printServiceOrder(id) {
     toast("Não foi possível preparar a impressão da ordem de serviço.", "error");
   }
 }
-function shareServiceOrder(id) {
+async function shareServiceOrder(id) {
   const order = state.serviceOrders.find((item) => item.id === id);
   if (!order) return toast("Não foi possível localizar esta ordem de serviço.", "error");
   const number = `OS-${String(order.number).padStart(4, "0")}`;
@@ -1668,19 +2018,12 @@ function shareServiceOrder(id) {
     trackingUrl,
   ].filter(Boolean);
   const text = lines.join("\n");
-  const whatsappUrl = new URL("https://web.whatsapp.com/send");
-  if (whatsappPhone) whatsappUrl.searchParams.set("phone", whatsappPhone);
-  whatsappUrl.searchParams.set("text", text);
-  const link = document.createElement("a");
-  link.href = whatsappUrl.toString();
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  toast(whatsappPhone
-    ? "WhatsApp Web aberto com os dados do cliente e a mensagem. Revise e envie."
-    : "WhatsApp Web aberto com a mensagem. Selecione o destinatário e envie.");
+  await shareReceiptOnWhatsApp(
+    serviceOrderReceipt(order),
+    text,
+    `comprovante-${number.toLocaleLowerCase("pt-BR")}.png`,
+    whatsappPhone,
+  );
 }
 function openCustomerModal(id = "") {
   const customer = state.customers.find((item) => item.id === id);
