@@ -179,13 +179,12 @@ function applyTheme(theme) {
   const normalizedTheme = theme === "light" ? "light" : "dark";
   document.documentElement.dataset.theme = normalizedTheme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", normalizedTheme === "light" ? "#f6f7fb" : "#020815");
-  const toggle = document.getElementById("theme-toggle");
-  if (toggle) {
+  document.querySelectorAll(".theme-toggle").forEach((toggle) => {
     const lightMode = normalizedTheme === "light";
     toggle.setAttribute("aria-label", lightMode ? "Ativar modo escuro" : "Ativar modo claro");
     toggle.setAttribute("title", lightMode ? "Ativar modo escuro" : "Ativar modo claro");
     toggle.querySelector(".theme-toggle-icon").textContent = lightMode ? "☾" : "☀";
-  }
+  });
   try { localStorage.setItem("zoomtech-theme", normalizedTheme); } catch (_) {}
 }
 
@@ -193,10 +192,10 @@ const savedTheme = (() => {
   try { return localStorage.getItem("zoomtech-theme"); } catch (_) { return null; }
 })();
 applyTheme(savedTheme || document.documentElement.dataset.theme || "dark");
-document.getElementById("theme-toggle")?.addEventListener("click", () => {
+document.querySelectorAll(".theme-toggle").forEach((toggle) => toggle.addEventListener("click", () => {
   applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
   toast(document.documentElement.dataset.theme === "light" ? "Modo claro ativado." : "Modo escuro ativado.");
-});
+}));
 
 function queueStateSave(snapshot) {
   if (databaseWriteBlocked) return;
