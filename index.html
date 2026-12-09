@@ -187,39 +187,28 @@
             <button type="button" class="sales-brand" data-page="dashboard" aria-label="Voltar para o painel">
               <img class="sales-brand-logo" src="Logo.png" alt=""><span><strong>Zoom <em>tech</em></strong><small>ASSISTÊNCIA TÉCNICA</small></span>
             </button>
+            <div class="sales-page-title"><span class="sales-terminal-icon" aria-hidden="true">▣</span><strong>PDV</strong><i></i><span>Vendas</span></div>
             <div class="sales-meta"><span class="meta-icon">♙</span><span><small>Vendedor:</small><strong id="seller-name">ADMINISTRADOR</strong></span></div>
             <div class="sales-meta sales-date"><span class="meta-icon">▦</span><span><small>Data/Hora:</small><strong id="sales-datetime"></strong></span></div>
-            <label class="sales-meta sales-customer-meta"><span class="meta-icon">♙</span><span><small>Cliente:</small><select id="sale-customer" aria-label="Cliente da venda"><option value="">CONSUMIDOR FINAL</option></select></span></label>
+            <label class="sales-meta sales-customer-meta"><span class="meta-icon">♙</span><span><small>Cliente:</small><select id="sale-customer" aria-label="Cliente da venda"><option value="">CONSUMIDOR FINAL</option></select></span><button type="button" class="sales-add-customer" id="add-customer-shortcut" aria-label="Cadastrar cliente">＋</button></label>
+            <span id="selected-customer-name" hidden></span>
             <div class="sales-clock" id="sales-clock" aria-label="Horário atual"></div>
           </header>
           <div class="sales-searchbar">
-            <label class="sales-search"><span aria-hidden="true">⌕</span><input id="product-search" type="search" autocomplete="off" placeholder="Pesquisar aparelho, peça, acessório ou serviço..."><span class="search-shortcut">↵</span></label>
+            <label class="sales-search"><span aria-hidden="true">⌕</span><input id="product-search" type="search" autocomplete="off" placeholder="Pesquisar produto... (nome, código ou modelo)"><span class="search-shortcut">↵</span></label>
             <button type="button" class="sales-search-button" id="search-product-button" aria-label="Pesquisar produto">⌕</button>
             <button type="button" class="sales-manual-button" id="add-manual-sale-item"><span>＋</span>Venda Avulsa</button>
             <div class="product-suggestions" id="product-suggestions" role="listbox" hidden></div>
           </div>
+          <nav class="sales-category-tabs" id="sales-category-tabs" aria-label="Categorias de produtos"></nav>
           <div class="sales-workspace">
             <div class="sales-left-column">
-              <section class="sales-card selected-product-card">
-                <h2 class="sales-card-heading"><span>🛠</span>Peça ou serviço selecionado</h2>
+              <section class="sales-card selected-product-card" hidden>
+                <h2 class="sales-card-heading"><span>🛠</span>Item selecionado</h2>
                 <div id="selected-product"></div>
               </section>
-              <section class="sales-card customer-sales-card">
-                <h2 class="sales-card-heading"><span>♙</span>Cliente</h2>
-                <div class="sales-customer-row"><span id="selected-customer-name">CONSUMIDOR FINAL</span><button type="button" id="add-customer-shortcut" aria-label="Cadastrar cliente">＋</button></div>
-              </section>
-              <section class="sales-card payment-card">
-                <h2 class="sales-card-heading"><span>▤</span>Forma de Pagamento</h2>
-                <div class="payment-options" id="payment-options">
-                  <button type="button" class="payment-option active" data-sale-payment="Dinheiro"><span>▣</span>À VISTA</button>
-                  <button type="button" class="payment-option" data-sale-payment="Cartão de crédito"><span>▤</span>CRÉDITO</button>
-                  <button type="button" class="payment-option" data-sale-payment="Cartão de débito"><span>▤</span>DÉBITO</button>
-                  <button type="button" class="payment-option" data-sale-payment="Pix"><span>❖</span>PIX</button>
-                </div>
-                <div class="sale-warranty-note" style="margin-top:12px;padding:10px;border:1px solid #dbe4ef;border-radius:8px;color:#526174;font-size:12px;line-height:1.45">
-                  <strong style="color:#172033">Garantia de 3 meses (90 dias)</strong><br>
-                  Válida para defeitos de fabricação ou falhas cobertas pelo item vendido, mediante apresentação da nota da venda e identificação do aparelho. Não cobre mau uso, quedas, impactos, líquidos, alterações, tentativa de conserto por terceiros, quebra física ou desgaste natural.
-                </div>
+              <section class="sales-catalog-card" aria-label="Produtos disponíveis">
+                <div class="sales-product-grid" id="sales-product-grid"></div>
               </section>
               <div class="sales-actions">
                 <button type="button" id="new-sale-button-inline"><span>＋</span>Nova Venda</button>
@@ -229,25 +218,39 @@
             </div>
             <div class="sales-right-column">
               <section class="sales-card sale-items-card">
-                <h2 class="sales-card-heading"><span>🛒</span>Itens da Venda <small id="cart-item-label">0 itens</small></h2>
+                <h2 class="sales-card-heading"><span>🛒</span>Carrinho de Vendas <small id="cart-item-label">0 itens</small></h2>
                 <div class="sale-items-table-wrap">
                   <table class="sale-items-table"><thead><tr><th>#</th><th>Produto</th><th>Qtd.</th><th>Unitário</th><th>Total</th><th></th></tr></thead><tbody id="cart-items"></tbody></table>
                   <div class="sale-register-state" id="sale-register-state"><span class="status-online" id="sale-register-indicator" aria-hidden="true">✓</span><span id="sale-register-status" role="status" aria-live="polite">Caixa livre</span></div>
                 </div>
               </section>
+              <section class="payment-card sales-checkout-payment">
+                <h2 class="sales-card-heading"><span>▤</span>Forma de Pagamento</h2>
+                <div class="payment-options" id="payment-options">
+                  <button type="button" class="payment-option active" data-sale-payment="Dinheiro"><span>▣</span>À VISTA</button>
+                  <button type="button" class="payment-option" data-sale-payment="Cartão de crédito"><span>▤</span>CRÉDITO</button>
+                  <button type="button" class="payment-option" data-sale-payment="Cartão de débito"><span>▤</span>DÉBITO</button>
+                  <button type="button" class="payment-option" data-sale-payment="Pix"><span>❖</span>PIX</button>
+                </div>
+              </section>
               <section class="sale-grand-total">
-                <label for="discount-input">TOTAL LÍQUIDO <span>Desconto <select id="discount-input" aria-label="Percentual de desconto"><option value="0">0%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option></select></span></label>
+                <label for="discount-input">Subtotal <span id="cart-subtotal">R$ 0,00</span><span>Desconto <select id="discount-input" aria-label="Percentual de desconto"><option value="0">0%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option></select></span></label>
                 <strong id="cart-total">R$ 0,00</strong>
               </section>
               <div class="sale-payment-totals">
                 <label class="sale-paid"><span>TOTAL PAGO</span><input id="payment-received" data-money-input type="text" inputmode="decimal" value="R$ 0,00" aria-label="Valor recebido em reais"></label>
                 <div class="sale-change"><span>TROCO</span><strong id="payment-change">R$ 0,00</strong></div>
               </div>
-              <div class="sale-hidden-values" aria-hidden="true"><span id="cart-subtotal">R$ 0,00</span><span id="cart-discount">− R$ 0,00</span><input id="payment-method" type="hidden" value="Dinheiro"></div>
-              <button type="button" class="checkout-button" id="checkout-button" disabled>Finalizar Venda <span>✓</span></button>
+              <div class="sale-hidden-values" aria-hidden="true"><span id="cart-discount">− R$ 0,00</span><input id="payment-method" type="hidden" value="Dinheiro"></div>
+              <button type="button" class="checkout-button" id="checkout-button" disabled>✓ Finalizar Venda <span>»</span></button>
+              <details class="sale-warranty">
+                <summary>Garantia de 3 meses (90 dias)</summary>
+                <p>
+                  Válida para defeitos de fabricação ou falhas cobertas pelo item vendido, mediante apresentação da nota da venda e identificação do aparelho. Não cobre mau uso, quedas, impactos, líquidos, alterações, tentativa de conserto por terceiros, quebra física ou desgaste natural.
+              </details>
             </div>
           </div>
-          <footer class="sales-statusbar"><span class="sales-footer-brand"><img class="sales-footer-logo" src="Logo.png" alt=""><strong>Zoom <em>tech</em></strong><small>PEÇAS, ACESSÓRIOS E SERVIÇOS PARA CELULARES</small></span></footer>
+          <footer class="sales-statusbar"><span class="sales-register-summary"><i id="sales-register-dot"></i><strong>Caixa <span id="sales-register-label">Aberto</span></strong></span><span class="sales-footer-divider"></span><span>📈 Vendas do Dia: <strong id="sales-day-total">R$ 0,00</strong></span><span class="sales-footer-divider"></span><span>▣ Total de Vendas: <strong id="sales-total">R$ 0,00</strong></span></footer>
         </section>
 
         <section class="page" id="page-service-orders">

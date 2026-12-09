@@ -2987,3 +2987,1002 @@ html[data-theme="light"] .hardware-test-button.failed {
 .film-compatibility-show-more:hover {
   background: #eaf2ff;
 }
+
+/* Sales catalog layout */
+.app-shell.sales-mode .sidebar,
+.app-shell.sales-mode .topbar,
+.app-shell.sales-mode .app-footer {
+  display: none;
+}
+
+.app-shell.sales-mode .main-area {
+  width: 100%;
+  margin-left: 0;
+  background: #020815;
+}
+
+.app-shell.sales-mode .content {
+  padding: 0;
+  background: #020815;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .main-area,
+html[data-theme="light"] .app-shell.sales-mode .content {
+  background: #020815;
+}
+
+.app-shell.sales-mode #page-sales.active {
+  height: 100vh;
+  min-height: 620px;
+  max-height: 100vh;
+  grid-template-rows: 72px 48px auto minmax(0, 1fr) 40px;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 56% -45%, #102d61 0, #06132c 43%, #020815 78%);
+}
+
+html[data-theme="light"] .app-shell.sales-mode #page-sales.active {
+  background: radial-gradient(ellipse at 56% -45%, #102d61 0, #06132c 43%, #020815 78%);
+}
+
+.app-shell.sales-mode .main-area,
+.app-shell.sales-mode .content {
+  background: #020815;
+}
+
+.app-shell.sales-mode .sales-header {
+  gap: clamp(8px, 1.4vw, 20px);
+  padding: 7px 10px;
+  border-color: #07599c;
+  border-radius: 0;
+  background: linear-gradient(110deg, #020917, #061832 43%, #020b19);
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-header,
+html[data-theme="light"] .app-shell.sales-mode .sales-searchbar,
+html[data-theme="light"] .app-shell.sales-mode .sales-card,
+html[data-theme="light"] .app-shell.sales-mode .sales-checkout-payment,
+html[data-theme="light"] .app-shell.sales-mode .sales-statusbar {
+  border-color: #07599c;
+  background-color: #020c1d;
+  color: #f2f7ff;
+  box-shadow: inset 0 0 14px #0065d51c;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-header {
+  background: linear-gradient(110deg, #020917, #061832 43%, #020b19);
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-statusbar {
+  background: linear-gradient(90deg, #03142b, #061a36, #020b19);
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-card-heading,
+html[data-theme="light"] .app-shell.sales-mode .sales-brand,
+html[data-theme="light"] .app-shell.sales-mode .sales-page-title {
+  color: #f2f7ff;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sale-grand-total,
+html[data-theme="light"] .app-shell.sales-mode .sale-paid,
+html[data-theme="light"] .app-shell.sales-mode .sale-change {
+  border-color: #087eff;
+  background: linear-gradient(110deg, #04152d, #031128);
+  color: #f1f5ff;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sale-grand-total label,
+html[data-theme="light"] .app-shell.sales-mode .sale-grand-total label > span,
+html[data-theme="light"] .app-shell.sales-mode .sale-grand-total > strong,
+html[data-theme="light"] .app-shell.sales-mode .sale-change strong {
+  color: #f1f5ff;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sale-grand-total > strong {
+  color: #13c6ff;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sale-paid input {
+  color: #fff;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-actions button {
+  border-color: #087eff;
+  background: linear-gradient(120deg, #061c3a, #041329);
+  color: #fff;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-actions button:first-child {
+  border-color: #00baff;
+  background: linear-gradient(120deg, #087aff, #0758d1);
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-search {
+  background: transparent;
+  color: #f3f8ff;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-search input {
+  color: #f3f8ff;
+}
+
+.app-shell.sales-mode .sales-brand {
+  min-width: clamp(190px, 28vw, 360px);
+  padding-right: 14px;
+  border-right: 1px solid #3c6b9b;
+  transform: none;
+}
+
+.app-shell.sales-mode .sales-brand > * {
+  transform: none;
+}
+
+.app-shell.sales-mode .sales-brand-logo {
+  width: 48px;
+  height: 48px;
+}
+
+.app-shell.sales-mode .sales-brand strong {
+  font-size: clamp(22px, 2.8vw, 34px);
+}
+
+.app-shell.sales-mode .sales-page-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #eef6ff;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.sales-terminal-icon {
+  color: #cde7ff;
+  font-size: 30px;
+}
+
+.sales-page-title strong {
+  font-size: 19px;
+}
+
+.sales-page-title i {
+  height: 26px;
+  border-left: 1px solid #42729f;
+}
+
+.app-shell.sales-mode .sales-meta {
+  height: 44px;
+  padding: 0 8px;
+  border-color: #154678;
+}
+
+.app-shell.sales-mode .sales-meta small {
+  font-size: 10px;
+}
+
+.app-shell.sales-mode .sales-meta strong,
+.app-shell.sales-mode .sales-customer-meta select {
+  max-width: 150px;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+}
+
+.app-shell.sales-mode .sales-customer-meta {
+  gap: 3px;
+  border: 0;
+}
+
+.sales-add-customer {
+  width: 27px;
+  height: 27px;
+  border: 1px solid #087eff;
+  border-radius: 6px;
+  background: #072247;
+  color: white;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.app-shell.sales-mode .sales-clock {
+  min-width: 92px;
+  padding: 6px 8px;
+  border-width: 1px;
+  border-radius: 7px;
+  font-size: 20px;
+}
+
+.app-shell.sales-mode .sales-searchbar {
+  gap: 8px;
+  padding: 3px;
+  border-radius: 24px;
+}
+
+.app-shell.sales-mode .sales-search {
+  padding-left: 14px;
+  border-radius: 20px;
+  background: transparent;
+  color: #f3f8ff;
+}
+
+.app-shell.sales-mode .sales-search input {
+  color: #f3f8ff;
+  font-size: 15px;
+}
+
+.app-shell.sales-mode .sales-search input::placeholder {
+  color: #a7bfdd;
+}
+
+.app-shell.sales-mode .search-shortcut {
+  display: none;
+}
+
+.app-shell.sales-mode .sales-search-button {
+  width: 65px;
+  border-radius: 15px;
+  font-size: 24px;
+}
+
+.app-shell.sales-mode .sales-manual-button {
+  min-width: 125px;
+  margin-right: 2px;
+  border-radius: 18px;
+}
+
+.app-shell.sales-mode .product-suggestions {
+  right: 205px;
+  border-radius: 12px;
+}
+
+.sales-category-tabs {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #087eff #03132a;
+}
+
+.sales-category-tab {
+  min-width: 130px;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 16px;
+  border: 1px solid #174b81;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #102b4d, #05152b);
+  color: #eaf3ff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sales-category-tab > span {
+  font-size: 20px;
+}
+
+.sales-category-tab.active {
+  border-color: #20c9ff;
+  background: linear-gradient(135deg, #08beff, #0875f5);
+  box-shadow: 0 0 15px #008dff75;
+}
+
+.app-shell.sales-mode .sales-workspace {
+  grid-template-columns: minmax(0, 1.85fr) minmax(360px, .9fr);
+  gap: 10px;
+}
+
+.app-shell.sales-mode .sales-left-column {
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 7px;
+}
+
+.app-shell.sales-mode .sales-left-column.has-selection {
+  grid-template-rows: max-content minmax(0, 1fr) auto;
+}
+
+.app-shell.sales-mode .selected-product-card[hidden] {
+  display: none;
+}
+
+.app-shell.sales-mode .sales-right-column {
+  grid-template-rows: minmax(0, 1fr) auto auto auto auto auto;
+  gap: 7px;
+}
+
+.sales-catalog-card {
+  min-height: 0;
+  overflow: auto;
+  padding: 1px 2px 3px 1px;
+  background: radial-gradient(ellipse at 50% 0, #0b1c34, #020b19 78%);
+  scrollbar-width: thin;
+  scrollbar-color: #087eff #03132a;
+}
+
+.sales-product-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+}
+
+.sales-product-card {
+  min-width: 0;
+  min-height: 215px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px;
+  overflow: hidden;
+  border: 1px solid #1e5b91;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #142d4b, #04152c 72%, #020d20);
+  box-shadow: inset 0 0 14px #087eff16, 0 4px 12px #0005;
+  color: #f3f7ff;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+
+.sales-product-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #20baff;
+  box-shadow: inset 0 0 16px #087eff2b, 0 0 14px #087eff4d;
+}
+
+.sales-product-card:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.sales-product-image {
+  height: clamp(105px, 17vh, 156px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9px;
+  background: radial-gradient(circle at 50% 40%, #244575, #06172e 72%);
+}
+
+.sales-product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 9px #0008);
+}
+
+.sales-product-image > span {
+  font-size: clamp(45px, 5vw, 70px);
+}
+
+.sales-product-name {
+  min-height: 30px;
+  display: -webkit-box;
+  overflow: hidden;
+  color: #f5f8ff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sales-product-detail,
+.sales-product-stock {
+  color: #adc5e5;
+  font-size: 10px;
+}
+
+.sales-product-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.sales-product-card-bottom > strong {
+  color: #13c6ff;
+  font-size: clamp(14px, 1.4vw, 19px);
+  white-space: nowrap;
+}
+
+.sales-product-add {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid #35caff;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #087eff, #0758d1);
+  box-shadow: 0 0 10px #087eff50;
+  font-size: 17px;
+}
+
+.sales-product-stock {
+  position: absolute;
+  align-self: flex-start;
+  padding: 3px 5px;
+  border-radius: 5px;
+  background: #051329c9;
+}
+
+.sales-product-card {
+  position: relative;
+}
+
+.sales-catalog-empty {
+  grid-column: 1 / -1;
+  padding: 42px 12px;
+  color: #adc5e5;
+  text-align: center;
+  font-size: 13px;
+}
+
+.app-shell.sales-mode .selected-product-card:not([hidden]) {
+  flex: none;
+  min-height: 0;
+  padding: 8px;
+}
+
+.app-shell.sales-mode .selected-product-card .sales-card-heading {
+  margin-bottom: 5px;
+}
+
+.app-shell.sales-mode .selected-product-card #selected-product {
+  padding: 5px;
+}
+
+.app-shell.sales-mode .selected-product-image {
+  width: 55px;
+  height: 55px;
+}
+
+.app-shell.sales-mode .selected-product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.app-shell.sales-mode .selected-product-copy {
+  gap: 2px;
+}
+
+.app-shell.sales-mode .selected-product-copy > small,
+.app-shell.sales-mode .selected-product-copy > span:not(.product-stock-pill),
+.app-shell.sales-mode .selected-price small {
+  font-size: 9px;
+}
+
+.app-shell.sales-mode .selected-price {
+  min-width: 100px;
+}
+
+.app-shell.sales-mode .selected-price strong {
+  font-size: 18px;
+}
+
+.app-shell.sales-mode .selected-product-controls {
+  align-items: center;
+}
+
+.app-shell.sales-mode .sales-actions {
+  min-height: 34px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 32px;
+}
+
+.app-shell.sales-mode .sales-actions button {
+  height: 32px;
+  font-size: 10px;
+}
+
+.app-shell.sales-mode .sale-items-card {
+  padding: 10px;
+}
+
+.app-shell.sales-mode .sale-items-card .sales-card-heading {
+  height: 34px;
+  margin-bottom: 5px;
+  font-size: 16px;
+}
+
+.app-shell.sales-mode .sale-items-table-wrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  border-color: #174b81;
+  background: linear-gradient(180deg, #04152d, #020d20);
+  color: #f2f7ff;
+}
+
+.app-shell.sales-mode .sale-items-table {
+  display: block;
+  width: 100%;
+  white-space: normal;
+}
+
+.app-shell.sales-mode .sale-items-table thead {
+  display: none;
+}
+
+.app-shell.sales-mode .sale-items-table tbody {
+  display: block;
+}
+
+.app-shell.sales-mode .sale-items-table tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 82px 26px;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 4px;
+  border-bottom: 1px solid #15385e;
+}
+
+.app-shell.sales-mode .sale-items-table td {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f2f7ff;
+  font-size: 11px;
+}
+
+.app-shell.sales-mode .sale-items-table td:first-child,
+.app-shell.sales-mode .sale-items-table td:nth-child(4) {
+  display: none;
+}
+
+.app-shell.sales-mode .sale-items-table td:nth-child(2) {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.cart-product-image {
+  width: 42px;
+  height: 48px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #255585;
+  border-radius: 6px;
+  background: #0a2140;
+  font-size: 24px;
+}
+
+.cart-product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.app-shell.sales-mode .cart-product-copy {
+  min-width: 0;
+}
+
+.app-shell.sales-mode .cart-product-copy strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.app-shell.sales-mode .cart-product-copy small {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: #adc5e5;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell.sales-mode .table-quantity {
+  gap: 0;
+  border: 1px solid #087eff;
+  border-radius: 12px;
+  background: #051831;
+  color: #fff;
+}
+
+.app-shell.sales-mode .table-quantity button {
+  width: 20px;
+  height: 22px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.app-shell.sales-mode .sale-items-table td:nth-child(5) {
+  color: #f7faff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.app-shell.sales-mode .remove-sale-item {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #d7192d;
+  color: #fff;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.app-shell.sales-mode .sale-register-state {
+  position: static;
+  min-height: 80px;
+  flex: 1;
+  color: #adc5e5;
+}
+
+.app-shell.sales-mode .sale-register-state.is-busy {
+  display: none;
+}
+
+.app-shell.sales-mode .sale-items-table-wrap.is-busy {
+  padding-bottom: 0;
+}
+
+.app-shell.sales-mode .sales-checkout-payment {
+  padding: 6px 8px;
+  border: 1px solid #174b81;
+  border-radius: 8px;
+  background: #04152d;
+}
+
+.app-shell.sales-mode .sales-checkout-payment .sales-card-heading {
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+
+.app-shell.sales-mode .payment-options {
+  gap: 6px;
+}
+
+.app-shell.sales-mode .payment-option {
+  height: 56px;
+  border-color: #17528a;
+  font-size: 10px;
+}
+
+.app-shell.sales-mode .payment-option[data-sale-payment="Dinheiro"] {
+  background: linear-gradient(145deg, #087d32, #05a83c);
+}
+
+.app-shell.sales-mode .payment-option[data-sale-payment="Cartão de crédito"] {
+  background: linear-gradient(145deg, #0757c9, #087eff);
+}
+
+.app-shell.sales-mode .payment-option[data-sale-payment="Cartão de débito"] {
+  background: linear-gradient(145deg, #6212b8, #8b20e9);
+}
+
+.app-shell.sales-mode .payment-option[data-sale-payment="Pix"] {
+  background: linear-gradient(145deg, #00a93b, #08ca4b);
+}
+
+.app-shell.sales-mode .payment-option.active {
+  border: 2px solid #64d9ff;
+  box-shadow: 0 0 12px #087eff55;
+}
+
+.app-shell.sales-mode .sale-grand-total {
+  min-height: 60px;
+  padding: 7px 11px;
+}
+
+.app-shell.sales-mode .sale-grand-total label {
+  gap: 4px;
+  font-size: 12px;
+}
+
+.app-shell.sales-mode .sale-grand-total label > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+}
+
+.app-shell.sales-mode .sale-grand-total label > span:first-child {
+  color: #c3d9f5;
+}
+
+.app-shell.sales-mode .sale-grand-total label > span:last-child select {
+  width: 50px;
+  padding: 2px 3px;
+  border: 1px solid #26558d;
+  border-radius: 4px;
+  background: #061a35;
+  color: #fff;
+}
+
+.app-shell.sales-mode .sale-grand-total > strong {
+  color: #13c6ff;
+  font-size: clamp(24px, 2.4vw, 34px);
+}
+
+.app-shell.sales-mode .sale-payment-totals {
+  gap: 6px;
+}
+
+.app-shell.sales-mode .sale-paid,
+.app-shell.sales-mode .sale-change {
+  min-height: 54px;
+}
+
+.app-shell.sales-mode .checkout-button {
+  height: 48px;
+  border-color: #29dc5b;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #08a534, #13cb3d);
+  box-shadow: 0 0 14px #18e04e45;
+  font-size: 17px;
+}
+
+.app-shell.sales-mode .checkout-button:disabled {
+  border-color: #278842;
+  background: linear-gradient(110deg, #165c31, #167332);
+  opacity: .68;
+}
+
+.app-shell.sales-mode .checkout-button span {
+  font-size: 24px;
+}
+
+.sale-warranty {
+  color: #adc5e5;
+  font-size: 10px;
+}
+
+.sale-warranty summary {
+  width: max-content;
+  cursor: pointer;
+}
+
+.sale-warranty p {
+  margin: 5px 0 0;
+  line-height: 1.4;
+}
+
+.app-shell.sales-mode .sales-statusbar {
+  justify-content: flex-start;
+  gap: clamp(8px, 2vw, 24px);
+  border-top: 2px solid #087eff;
+  border-radius: 0;
+  background: linear-gradient(90deg, #03142b, #061a36, #020b19);
+  font-size: 12px;
+}
+
+.sales-register-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sales-register-summary > i {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #13d444;
+  box-shadow: 0 0 10px #13d44488;
+}
+
+.sales-register-summary > i.is-busy {
+  background: #ffb329;
+  box-shadow: 0 0 10px #ffb32988;
+}
+
+.sales-footer-divider {
+  height: 25px;
+  border-left: 1px solid #26639a;
+}
+
+.app-shell.sales-mode .sales-statusbar > span > strong {
+  color: #f2f7ff;
+}
+
+@media (max-width: 1100px) {
+  .app-shell.sales-mode #page-sales.active {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .app-shell.sales-mode .sales-workspace {
+    grid-template-columns: minmax(0, 1.4fr) minmax(330px, .9fr);
+  }
+
+  .sales-product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .app-shell.sales-mode .sales-brand {
+    min-width: 190px;
+  }
+
+  .app-shell.sales-mode .sales-date {
+    display: none;
+  }
+}
+
+@media (max-width: 850px) {
+  .app-shell.sales-mode #page-sales.active {
+    height: auto;
+    min-height: 100vh;
+    max-height: none;
+    grid-template-rows: auto auto auto minmax(600px, auto) auto;
+    overflow: visible;
+  }
+
+  .app-shell.sales-mode .sales-header {
+    flex-wrap: wrap;
+    min-height: 72px;
+  }
+
+  .app-shell.sales-mode .sales-brand {
+    flex: 1;
+  }
+
+  .app-shell.sales-mode .sales-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell.sales-mode .sales-left-column {
+    grid-template-rows: minmax(300px, auto) auto auto;
+  }
+
+  .app-shell.sales-mode .sales-left-column.has-selection {
+    grid-template-rows: max-content minmax(300px, auto) auto;
+  }
+
+  .sales-product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .app-shell.sales-mode .sales-right-column {
+    grid-template-rows: minmax(250px, 40vh) auto auto auto auto auto;
+  }
+
+  .app-shell.sales-mode .sales-statusbar {
+    flex-wrap: wrap;
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-shell.sales-mode #page-sales.active {
+    grid-template-rows: auto auto auto minmax(500px, auto) auto;
+    padding: 7px;
+  }
+
+  .app-shell.sales-mode .sales-header {
+    gap: 5px;
+    padding: 7px;
+  }
+
+  .app-shell.sales-mode .sales-brand {
+    min-width: 145px;
+    flex: 1 1 48%;
+  }
+
+  .app-shell.sales-mode .sales-brand-logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .app-shell.sales-mode .sales-page-title {
+    font-size: 12px;
+  }
+
+  .app-shell.sales-mode .sales-page-title strong {
+    font-size: 15px;
+  }
+
+  .app-shell.sales-mode .sales-meta {
+    height: 34px;
+    padding: 0 3px;
+  }
+
+  .app-shell.sales-mode .sales-customer-meta {
+    flex: 1 1 65%;
+  }
+
+  .app-shell.sales-mode .sales-clock {
+    min-width: 75px;
+    font-size: 17px;
+  }
+
+  .app-shell.sales-mode .sales-searchbar {
+    gap: 4px;
+  }
+
+  .app-shell.sales-mode .sales-search {
+    gap: 5px;
+    padding-left: 7px;
+  }
+
+  .app-shell.sales-mode .sales-search input {
+    font-size: 11px;
+  }
+
+  .app-shell.sales-mode .sales-search-button {
+    width: 40px;
+  }
+
+  .app-shell.sales-mode .sales-manual-button {
+    min-width: 88px;
+    padding: 0 5px;
+    font-size: 9px;
+  }
+
+  .app-shell.sales-mode .product-suggestions {
+    right: 130px;
+  }
+
+  .sales-category-tab {
+    min-width: 105px;
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .sales-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .sales-product-card {
+    min-height: 195px;
+    padding: 6px;
+  }
+
+  .sales-product-image {
+    height: 120px;
+  }
+
+  .app-shell.sales-mode .selected-product-image {
+    width: 44px;
+    height: 48px;
+  }
+
+  .app-shell.sales-mode .selected-price {
+    min-width: 76px;
+  }
+
+  .app-shell.sales-mode .selected-price strong {
+    font-size: 15px;
+  }
+
+  .app-shell.sales-mode .sales-actions button {
+    font-size: 8px;
+  }
+
+  .app-shell.sales-mode .sales-statusbar {
+    gap: 7px;
+    font-size: 9px;
+  }
+
+  .sales-register-summary > i {
+    width: 12px;
+    height: 12px;
+  }
+
+  .sales-footer-divider {
+    height: 18px;
+  }
+}

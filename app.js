@@ -162,6 +162,7 @@ let cart = [];
 let currentPage = "dashboard";
 let selectedProductId = null;
 let selectedQuantity = 1;
+let selectedSalesCategory = "";
 let salesCustomerOptionsSource = null;
 let receivedAmount = null;
 let toastTimer;
@@ -371,7 +372,31 @@ function renderPayments() {
 }
 function renderSales(searchMatches = null, renderCartContent = true) {
   const search = normalizeSearchText(document.getElementById("product-search").value);
-  const filtered = searchMatches || findProductMatches(search);
+  const filtered = Array.isArray(searchMatches) ? searchMatches : findProductMatches(search);
+  const categories = [...new Set(state.products.map((product) => String(product.category || "").trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "pt-BR"));
+  if (selectedSalesCategory && !categories.includes(selectedSalesCategory)) selectedSalesCategory = "";
+  document.getElementById("sales-category-tabs").innerHTML = [
+    `<button type="button" class="sales-category-tab${selectedSalesCategory ? "" : " active"}" data-sales-category=""><span aria-hidden="true">▦</span>Todos</button>`,
+    ...categories.map((category) => `<button type="button" class="sales-category-tab${selectedSalesCategory === category ? " active" : ""}" data-sales-category="${escapeHTML(category)}"><span aria-hidden="true">${/servi|repar|consert/i.test(category) ? "🔧" : /acess|cabo|fone|carreg/i.test(category) ? "♧" : "▣"}</span>${escapeHTML(category)}</button>`),
+  ].join("");
+  const catalogProducts = filtered.filter((product) => !selectedSalesCategory || String(product.category || "").trim() === selectedSalesCategory);
+  document.getElementById("sales-product-grid").innerHTML = catalogProducts.length
+    ? catalogProducts.map((product) => {
+      const isService = product.kind === "service";
+      const unavailable = !isService && product.stock <= 0;
+      const image = product.image
+        ? `<img src="${escapeHTML(product.image)}" alt="">`
+        : `<span aria-hidden="true">${escapeHTML(product.emoji || "📦")}</span>`;
+      return `<button type="button" class="sales-product-card${unavailable ? " is-unavailable" : ""}" data-add-product="${escapeHTML(product.id)}" ${unavailable ? "disabled" : ""} aria-label="Adicionar ${escapeHTML(product.name)} ao carrinho">
+        <span class="sales-product-image">${image}</span>
+        <span class="sales-product-name">${escapeHTML(product.name)}</span>
+        <span class="sales-product-detail">${escapeHTML(product.category || (isService ? "Serviço" : product.sku || ""))}</span>
+        <span class="sales-product-card-bottom"><strong>${money(product.price)}</strong><span class="sales-product-add" aria-hidden="true">🛒</span></span>
+        ${!isService ? `<span class="sales-product-stock">${unavailable ? "Sem estoque" : `${product.stock} un.`}</span>` : ""}
+      </button>`;
+    }).join("")
+    : `<p class="sales-catalog-empty">${search ? "Nenhum produto encontrado nesta categoria." : "Cadastre produtos ou serviços no estoque para iniciar uma venda."}</p>`;
   const selectedProduct = search
     ? filtered.find((product) => product.id === selectedProductId) || null
     : state.products.find((product) => product.id === selectedProductId) || null;
@@ -392,10 +417,15 @@ function renderSales(searchMatches = null, renderCartContent = true) {
   }
   customerSelect.value = selectedCustomer;
   document.getElementById("selected-customer-name").textContent = customerSelect.value ? customerSelect.selectedOptions[0]?.textContent || "CONSUMIDOR FINAL" : "CONSUMIDOR FINAL";
+  const todaysSales = state.sales.filter((sale) => dateKey(saleDate(sale)) === dateKey(today));
+  document.getElementById("sales-day-total").textContent = money(todaysSales.reduce((sum, sale) => sum + sale.total, 0));
+  document.getElementById("sales-total").textContent = money(state.sales.reduce((sum, sale) => sum + sale.total, 0));
   if (renderCartContent) renderCart();
 }
 function renderSelectedProduct(product = state.products.find((item) => item.id === selectedProductId)) {
   const container = document.getElementById("selected-product");
+  container.closest(".sales-left-column").classList.toggle("has-selection", Boolean(product));
+  container.closest(".selected-product-card").hidden = !product;
   if (!product) {
     container.innerHTML = "";
     return;
@@ -430,7 +460,12 @@ function renderCart() {
   document.querySelector(".sale-items-table-wrap").classList.toggle("is-busy", saleInProgress);
   document.getElementById("sale-register-indicator").classList.toggle("is-busy", saleInProgress);
   document.getElementById("cart-item-label").textContent = `${count} ${count === 1 ? "item" : "itens"}`;
-  document.getElementById("cart-items").innerHTML = items.map(({ product, quantity }, index) => `<tr><td>${index + 1}</td><td><strong>${escapeHTML(product.name)}</strong><small>${escapeHTML(product.sku || product.category)}</small></td><td><span class="table-quantity"><button type="button" data-quantity="-1" data-id="${escapeHTML(product.id)}" aria-label="Diminuir quantidade">−</button>${quantity}<button type="button" data-quantity="1" data-id="${escapeHTML(product.id)}" aria-label="Aumentar quantidade">＋</button></span></td><td>${money(product.price)}</td><td>${money(product.price * quantity)}</td><td><button type="button" class="remove-sale-item" data-remove-item="${escapeHTML(product.id)}" aria-label="Remover ${escapeHTML(product.name)}">▤</button></td></tr>`).join("");
+  document.getElementById("cart-items").innerHTML = items.map(({ product, quantity }, index) => {
+    const image = product.image
+      ? `<img src="${escapeHTML(product.image)}" alt="">`
+      : `<span aria-hidden="true">${escapeHTML(product.emoji || "📦")}</span>`;
+    return `<tr><td>${index + 1}</td><td class="cart-product-cell"><span class="cart-product-image">${image}</span><span class="cart-product-copy"><strong>${escapeHTML(product.name)}</strong><small>${escapeHTML(product.sku || product.category)}</small></span></td><td><span class="table-quantity"><button type="button" data-quantity="-1" data-id="${escapeHTML(product.id)}" aria-label="Diminuir quantidade">−</button>${quantity}<button type="button" data-quantity="1" data-id="${escapeHTML(product.id)}" aria-label="Aumentar quantidade">＋</button></span></td><td>${money(product.price)}</td><td>${money(product.price * quantity)}</td><td><button type="button" class="remove-sale-item" data-remove-item="${escapeHTML(product.id)}" aria-label="Remover ${escapeHTML(product.name)}">×</button></td></tr>`;
+  }).join("");
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const discountRate = Number(document.getElementById("discount-input").value);
   const discount = Math.min(Math.round(Math.round(subtotal * 100) * discountRate / 100) / 100, subtotal);
@@ -446,6 +481,8 @@ function renderCart() {
   paidInput.disabled = paymentMethod !== "Dinheiro";
   document.getElementById("checkout-button").disabled = items.length === 0 || (paymentMethod === "Dinheiro" && paid < total);
   document.getElementById("checkout-button").title = items.length && paymentMethod === "Dinheiro" && paid < total ? "O valor recebido precisa cobrir o total da venda." : "";
+  document.getElementById("sales-register-label").textContent = saleInProgress ? "Ocupado" : "Aberto";
+  document.getElementById("sales-register-dot").classList.toggle("is-busy", saleInProgress);
 }
 function updateQuantity(id, amount) {
   const item = cart.find((entry) => entry.productId === id);
@@ -1849,6 +1886,10 @@ document.addEventListener("click", (event) => {
     selectedQuantity = 1;
     document.getElementById("product-search").value = "";
     document.getElementById("product-suggestions").hidden = true;
+    renderSales();
+  }
+  if (target.dataset.salesCategory !== undefined) {
+    selectedSalesCategory = target.dataset.salesCategory;
     renderSales();
   }
   if (target.dataset.addProduct) addToCart(target.dataset.addProduct);
