@@ -3290,12 +3290,12 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
 }
 
 .app-shell.sales-mode .sales-left-column {
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   gap: 7px;
 }
 
 .app-shell.sales-mode .sales-left-column.has-selection {
-  grid-template-rows: max-content minmax(0, 1fr) auto;
+  grid-template-rows: max-content minmax(0, 1fr) auto auto;
 }
 
 .app-shell.sales-mode .selected-product-card[hidden] {
@@ -3303,7 +3303,7 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
 }
 
 .app-shell.sales-mode .sales-right-column {
-  grid-template-rows: minmax(180px, 1fr) auto auto auto auto auto;
+  grid-template-rows: minmax(180px, 1fr) auto auto auto auto;
   gap: 5px;
 }
 
@@ -3335,15 +3335,15 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
 
 .sales-product-card {
   min-width: 0;
-  min-height: 215px;
+  min-height: 112px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 4px;
-  padding: 8px;
+  gap: 2px;
+  padding: 4px;
   overflow: hidden;
   border: 1px solid #1e5b91;
-  border-radius: 13px;
+  border-radius: 9px;
   background: linear-gradient(145deg, #142d4b, #04152c 72%, #020d20);
   box-shadow: inset 0 0 14px #087eff16, 0 4px 12px #0005;
   color: #f3f7ff;
@@ -3364,7 +3364,7 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
 }
 
 .sales-product-image {
-  height: clamp(105px, 17vh, 156px);
+  height: 45px;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -3380,17 +3380,17 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
 }
 
 .sales-product-image > span {
-  font-size: clamp(45px, 5vw, 70px);
+  font-size: clamp(28px, 3vw, 35px);
 }
 
 .sales-product-name {
-  min-height: 30px;
+  min-height: 22px;
   display: -webkit-box;
   overflow: hidden;
   color: #f5f8ff;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.1;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -3398,7 +3398,8 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
 .sales-product-detail,
 .sales-product-stock {
   color: #adc5e5;
-  font-size: 10px;
+  font-size: 8px;
+  line-height: 1.15;
 }
 
 .sales-product-card-bottom {
@@ -3411,13 +3412,13 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
 
 .sales-product-card-bottom > strong {
   color: #13c6ff;
-  font-size: clamp(14px, 1.4vw, 19px);
+  font-size: clamp(12px, 1.1vw, 15px);
   white-space: nowrap;
 }
 
 .sales-product-add {
-  width: 34px;
-  height: 34px;
+  width: 22px;
+  height: 22px;
   flex: none;
   display: grid;
   place-items: center;
@@ -3425,7 +3426,7 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
   border-radius: 50%;
   background: linear-gradient(135deg, #087eff, #0758d1);
   box-shadow: 0 0 10px #087eff50;
-  font-size: 17px;
+  font-size: 12px;
 }
 
 .sales-product-stock {
@@ -3876,7 +3877,7 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
   }
 
   .app-shell.sales-mode .sales-left-column.has-selection {
-    grid-template-rows: max-content minmax(300px, auto) auto;
+    grid-template-rows: max-content minmax(300px, auto) auto auto;
   }
 
   .sales-product-grid {
@@ -3884,7 +3885,7 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
   }
 
   .app-shell.sales-mode .sales-right-column {
-    grid-template-rows: minmax(250px, 40vh) auto auto auto auto auto;
+    grid-template-rows: minmax(250px, 40vh) auto auto auto auto;
   }
 
   .app-shell.sales-mode .sales-statusbar {
@@ -3976,12 +3977,12 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
   }
 
   .sales-product-card {
-    min-height: 195px;
-    padding: 6px;
+    min-height: 112px;
+    padding: 4px;
   }
 
   .sales-product-image {
-    height: 120px;
+    height: 45px;
   }
 
   .app-shell.sales-mode .selected-product-image {
@@ -4014,4 +4015,161 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
   .sales-footer-divider {
     height: 18px;
   }
+}
+
+html[data-theme="light"] .app-shell.sales-mode,
+html[data-theme="light"] .app-shell.sales-mode .main-area,
+html[data-theme="light"] .app-shell.sales-mode .content,
+html[data-theme="light"] .app-shell.sales-mode #page-sales.active,
+html[data-theme="light"] .app-shell.sales-mode .sales-workspace,
+html[data-theme="light"] .app-shell.sales-mode .sales-left-column,
+html[data-theme="light"] .app-shell.sales-mode .sales-right-column,
+html[data-theme="light"] .app-shell.sales-mode .sales-category-tabs,
+html[data-theme="light"] .app-shell.sales-mode .sales-catalog-card {
+  background: #fff;
+  color: #242432;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-header,
+html[data-theme="light"] .app-shell.sales-mode .sales-searchbar,
+html[data-theme="light"] .app-shell.sales-mode .sales-card,
+html[data-theme="light"] .app-shell.sales-mode .sales-checkout-payment,
+html[data-theme="light"] .app-shell.sales-mode .sales-statusbar,
+html[data-theme="light"] .app-shell.sales-mode .sale-grand-total,
+html[data-theme="light"] .app-shell.sales-mode .sale-paid,
+html[data-theme="light"] .app-shell.sales-mode .sale-change {
+  border-color: #dce4f0;
+  background: #fff;
+  color: #27364a;
+  box-shadow: 0 2px 10px #1d27450a;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-brand,
+html[data-theme="light"] .app-shell.sales-mode .sales-page-title,
+html[data-theme="light"] .app-shell.sales-mode .sales-card-heading,
+html[data-theme="light"] .app-shell.sales-mode .sales-meta small,
+html[data-theme="light"] .app-shell.sales-mode .sales-meta strong,
+html[data-theme="light"] .app-shell.sales-mode .sales-meta .meta-icon,
+html[data-theme="light"] .app-shell.sales-mode .sales-statusbar,
+html[data-theme="light"] .app-shell.sales-mode .sales-statusbar > span > strong,
+html[data-theme="light"] .app-shell.sales-mode .sale-grand-total label,
+html[data-theme="light"] .app-shell.sales-mode .sale-grand-total label > span,
+html[data-theme="light"] .app-shell.sales-mode .sale-paid,
+html[data-theme="light"] .app-shell.sales-mode .sale-change {
+  color: #27364a;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-brand small,
+html[data-theme="light"] .app-shell.sales-mode .sales-card-heading small,
+html[data-theme="light"] .app-shell.sales-mode .sale-warranty,
+html[data-theme="light"] .app-shell.sales-mode .sale-register-state {
+  color: #64748b;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-clock,
+html[data-theme="light"] .app-shell.sales-mode .sales-customer-meta select,
+html[data-theme="light"] .app-shell.sales-mode .sales-theme-toggle,
+html[data-theme="light"] .app-shell.sales-mode .sales-search,
+html[data-theme="light"] .app-shell.sales-mode .sales-search input,
+html[data-theme="light"] .app-shell.sales-mode .sales-search input::placeholder,
+html[data-theme="light"] .app-shell.sales-mode .sale-grand-total select,
+html[data-theme="light"] .app-shell.sales-mode .sale-grand-total input,
+html[data-theme="light"] .app-shell.sales-mode .sale-paid input {
+  border-color: #cbd9eb;
+  background: #f8faff;
+  color: #27364a;
+  text-shadow: none;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-actions button:not(:first-child) {
+  border-color: #cbd9eb;
+  background: #f8faff;
+  color: #27364a;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-product-card {
+  border-color: #d5deeb;
+  background: #fff;
+  color: #27364a;
+  box-shadow: 0 2px 8px #1d274510;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-product-name,
+html[data-theme="light"] .app-shell.sales-mode .selected-product-copy > strong,
+html[data-theme="light"] .app-shell.sales-mode .selected-product-copy > span:not(.product-stock-pill),
+html[data-theme="light"] .app-shell.sales-mode .selected-product-copy > small,
+html[data-theme="light"] .app-shell.sales-mode .selected-product-controls > span,
+html[data-theme="light"] .app-shell.sales-mode .selected-price small,
+html[data-theme="light"] .app-shell.sales-mode .selected-price strong,
+html[data-theme="light"] .app-shell.sales-mode .selected-quantity strong {
+  color: #27364a;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-product-detail,
+html[data-theme="light"] .app-shell.sales-mode .sales-product-stock {
+  color: #64748b;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-product-image,
+html[data-theme="light"] .app-shell.sales-mode #selected-product,
+html[data-theme="light"] .app-shell.sales-mode .selected-price,
+html[data-theme="light"] .app-shell.sales-mode .cart-product-image,
+html[data-theme="light"] .app-shell.sales-mode .table-quantity {
+  border-color: #d5deeb;
+  background: #f1f6fc;
+  color: #27364a;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-product-card-bottom > strong,
+html[data-theme="light"] .app-shell.sales-mode .sale-grand-total > strong {
+  color: #087cb3;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-product-stock {
+  background: #e8eef7;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-category-tab {
+  border-color: #d5deeb;
+  background: #f3f7fc;
+  color: #27364a;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sales-category-tab.active,
+html[data-theme="light"] .app-shell.sales-mode .sales-actions button:first-child {
+  border-color: #087eff;
+  background: linear-gradient(135deg, #087aff, #0758d1);
+  color: #fff;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sale-items-table-wrap {
+  border-color: #d5deeb;
+  background: #fff;
+  color: #27364a;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sale-items-table tr {
+  border-color: #e4e9f1;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sale-items-table td,
+html[data-theme="light"] .app-shell.sales-mode .sale-items-table td:nth-child(5),
+html[data-theme="light"] .app-shell.sales-mode .cart-product-copy strong {
+  color: #27364a;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .cart-product-copy small {
+  color: #64748b;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .table-quantity button {
+  color: #15559b;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .payment-option {
+  color: #fff;
+}
+
+html[data-theme="light"] .app-shell.sales-mode .sale-change strong {
+  color: #16834b;
 }

@@ -211,6 +211,15 @@
               <section class="sales-catalog-card" aria-label="Produtos disponíveis">
                 <div class="sales-product-grid" id="sales-product-grid"></div>
               </section>
+              <section class="payment-card sales-checkout-payment">
+                <h2 class="sales-card-heading"><span>▤</span>Forma de Pagamento</h2>
+                <div class="payment-options" id="payment-options">
+                  <button type="button" class="payment-option active" data-sale-payment="Dinheiro"><span>▣</span>À VISTA</button>
+                  <button type="button" class="payment-option" data-sale-payment="Cartão de crédito"><span>▤</span>CRÉDITO</button>
+                  <button type="button" class="payment-option" data-sale-payment="Cartão de débito"><span>▤</span>DÉBITO</button>
+                  <button type="button" class="payment-option" data-sale-payment="Pix"><span>❖</span>PIX</button>
+                </div>
+              </section>
               <div class="sales-actions">
                 <button type="button" id="new-sale-button-inline"><span>＋</span>Nova Venda</button>
                 <button type="button" id="cancel-sale-button"><span>×</span>Cancelar Venda</button>
@@ -223,15 +232,6 @@
                 <div class="sale-items-table-wrap">
                   <table class="sale-items-table"><thead><tr><th>#</th><th>Produto</th><th>Qtd.</th><th>Unitário</th><th>Total</th><th></th></tr></thead><tbody id="cart-items"></tbody></table>
                   <div class="sale-register-state" id="sale-register-state"><span class="status-online" id="sale-register-indicator" aria-hidden="true">✓</span><span id="sale-register-status" role="status" aria-live="polite">Caixa livre</span></div>
-                </div>
-              </section>
-              <section class="payment-card sales-checkout-payment">
-                <h2 class="sales-card-heading"><span>▤</span>Forma de Pagamento</h2>
-                <div class="payment-options" id="payment-options">
-                  <button type="button" class="payment-option active" data-sale-payment="Dinheiro"><span>▣</span>À VISTA</button>
-                  <button type="button" class="payment-option" data-sale-payment="Cartão de crédito"><span>▤</span>CRÉDITO</button>
-                  <button type="button" class="payment-option" data-sale-payment="Cartão de débito"><span>▤</span>DÉBITO</button>
-                  <button type="button" class="payment-option" data-sale-payment="Pix"><span>❖</span>PIX</button>
                 </div>
               </section>
               <section class="sale-grand-total">
