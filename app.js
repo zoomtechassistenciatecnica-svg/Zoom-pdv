@@ -5,6 +5,7 @@ const PAYMENT_METHODS = ["Pix", "Cartão de crédito", "Cartão de débito", "Di
 const COLORS = ["#087eff", "#18b8ff", "#67d8ff", "#41e984", "#0758d1", "#b08cff"];
 const PRODUCT_EMOJIS = ["📱", "🔋", "🔌", "🛠️", "🛡️", "📦", "⚡", "🔧"];
 const SERVICE_ORDER_STATUSES = ["Recebida", "Em análise", "Em diagnóstico", "Aguardando aprovação", "Aprovada", "Aguardando peça", "Em reparo", "Pronta", "Concluída", "Entregue", "Cancelada"];
+const DEFAULT_PRICING_SETTINGS = { targetMargin: 50, defaultServiceLaborCost: null };
 const QUEVIDRIO_API_URL = "https://www.quevidrio.com/api";
 const FILM_RECENT_SEARCHES_KEY = "zoomtech-film-compatibility-recent-searches";
 let filmCompatibilityController = null;
@@ -149,7 +150,7 @@ const customerFullAddress = (customer) => customer ? (customer.address || [
 const initials = (name) => String(name || "CF").trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase();
 const formatDate = (date) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(`${date}T12:00:00`)).replace(".", "");
 const seedData = () => {
-  return { products: [], customers: [], sales: [], serviceOrders: [], phoneDeals: [], nextSaleNumber: 1, nextServiceOrderNumber: 1 };
+  return { products: [], customers: [], sales: [], serviceOrders: [], phoneDeals: [], pricingSettings: { ...DEFAULT_PRICING_SETTINGS }, nextSaleNumber: 1, nextServiceOrderNumber: 1 };
 };
 let state = seedData();
 let supabaseClient = null;
@@ -251,7 +252,7 @@ function setPage(name) {
   document.querySelector(".app-shell").classList.toggle("sales-mode", name === "sales");
   document.querySelectorAll(".page").forEach((item) => item.classList.toggle("active", item === page));
   document.querySelectorAll(".nav-link").forEach((item) => item.classList.toggle("active", item.dataset.page === name));
-  document.getElementById("breadcrumb-current").textContent = { dashboard: "Visão geral", sales: "Vendas", "service-orders": "Ordens de serviço", "phone-deals": "Compra e Venda", products: "Estoque", "film-compatibility": "Compatibilidade de películas", customers: "Clientes", "hardware-test": "Teste de Hardware", reports: "Relatórios" }[name];
+  document.getElementById("breadcrumb-current").textContent = { dashboard: "Visão geral", sales: "Vendas", "service-orders": "Ordens de serviço", "phone-deals": "Compra e Venda", products: "Estoque", pricing: "Precificação", "film-compatibility": "Compatibilidade de películas", customers: "Clientes", "hardware-test": "Teste de Hardware", reports: "Relatórios" }[name];
   document.getElementById("sidebar").classList.remove("open");
   if (name === "dashboard") renderDashboard();
   if (name === "sales") {
@@ -262,6 +263,7 @@ function setPage(name) {
   if (name === "service-orders") renderServiceOrders();
   if (name === "phone-deals") renderPhoneDeals();
   if (name === "products") renderProducts();
+  if (name === "pricing") renderPricing(true);
   if (name === "film-compatibility") renderFilmCompatibility();
   if (name === "customers") renderCustomers();
   if (name === "reports") renderReports();
@@ -1262,6 +1264,90 @@ function renderProducts() {
   }).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>Nenhuma peça, acessório ou serviço encontrado</strong>Experimente ajustar os filtros.</div></td></tr>`;
   document.getElementById("inventory-footer").textContent = `Exibindo ${products.length} de ${state.products.length} produtos`;
 }
+function pricingSettings() {
+  const saved = state.pricingSettings && typeof state.pricingSettings === "object" ? state.pricingSettings : {};
+  return { ...DEFAULT_PRICING_SETTINGS, ...saved };
+}
+function renderPricing(resetCalculator = false) {
+  if (resetCalculator) {
+    const kind = document.getElementById("pricing-kind").value;
+    const laborCost = kind === "service" ? pricingSettings().defaultServiceLaborCost : null;
+    document.getElementById("pricing-base-cost").value = "";
+    document.getElementById("pricing-labor-cost").value = laborCost === null ? "" : money(laborCost);
+    document.getElementById("pricing-target-margin").value = pricingSettings().targetMargin;
+  }
+  updatePricingCalculator();
+}
+function updatePricingCalculator() {
+  const kind = document.getElementById("pricing-kind").value;
+  const isService = kind === "service";
+  document.getElementById("pricing-base-cost-field").hidden = isService;
+  document.getElementById("pricing-base-cost").disabled = isService;
+  const laborHint = document.querySelector("#pricing-labor-cost + small");
+  laborHint.textContent = isService
+    ? "Informe o valor total da mão de obra para este serviço."
+    : "Inclua a mão de obra no custo do produto, se houver.";
+  document.getElementById("pricing-margin-label").textContent = isService
+    ? "Margem desejada sobre a mão de obra (%)"
+    : "Margem desejada sobre o custo de compra (%)";
+  document.getElementById("pricing-margin-hint").textContent = isService
+    ? "O percentual será aplicado à mão de obra."
+    : "O percentual será aplicado ao custo de compra, antes de somar a mão de obra.";
+  document.getElementById("pricing-formula-note").textContent = isService
+    ? "Preço sugerido = mão de obra + (mão de obra × margem). A margem final exibida é lucro ÷ preço de venda. O preço só será cadastrado após sua confirmação."
+    : "Preço sugerido = custo de compra + (custo de compra × margem) + mão de obra. A margem final exibida é lucro ÷ preço de venda. O preço só será cadastrado após sua confirmação.";
+  const calculation = getPricingCalculation();
+  document.getElementById("pricing-suggested-price").textContent = calculation ? money(calculation.price) : "—";
+  document.getElementById("pricing-estimated-profit").textContent = calculation ? money(calculation.profit) : "—";
+  document.getElementById("pricing-final-margin").textContent = calculation ? `${calculation.margin.toFixed(1)}%` : "—";
+  document.getElementById("apply-pricing-price").disabled = !calculation;
+}
+function getPricingCalculation() {
+  const kind = document.getElementById("pricing-kind").value;
+  const baseCost = kind === "service" ? 0 : parseMoney(document.getElementById("pricing-base-cost").value);
+  const laborInput = document.getElementById("pricing-labor-cost").value.trim();
+  const laborCost = laborInput ? parseMoney(laborInput) : kind === "service" ? null : 0;
+  const totalCost = baseCost === null || laborCost === null ? null : baseCost + laborCost;
+  const margin = Number(document.getElementById("pricing-target-margin").value);
+  if (!Number.isFinite(baseCost) || baseCost < 0 || !Number.isFinite(totalCost) || totalCost < 0 || !Number.isFinite(laborCost) || laborCost < 0 || !Number.isFinite(margin) || margin < 0) return null;
+  const marginBase = kind === "service" ? laborCost : baseCost;
+  const marginAmount = marginBase * margin / 100;
+  const price = Math.round((totalCost + marginAmount) * 100) / 100;
+  if (!Number.isFinite(price) || price <= 0) return null;
+  const profit = price - totalCost;
+  const actualMargin = profit / price * 100;
+  return { kind, baseCost, cost: totalCost, laborCost, margin: actualMargin, price, profit };
+}
+function openPricingSettings() {
+  const settings = pricingSettings();
+  document.getElementById("pricing-setting-margin").value = settings.targetMargin;
+  document.getElementById("pricing-setting-labor").value = settings.defaultServiceLaborCost === null ? "" : money(settings.defaultServiceLaborCost);
+  document.getElementById("pricing-settings-modal").showModal();
+}
+function savePricingSettings(event) {
+  event.preventDefault();
+  const margin = Number(document.getElementById("pricing-setting-margin").value);
+  const laborInput = document.getElementById("pricing-setting-labor").value.trim();
+  const laborCost = laborInput ? parseMoney(laborInput) : null;
+  if (!Number.isFinite(margin) || margin < 0 || (laborCost !== null && (!Number.isFinite(laborCost) || laborCost < 0))) {
+    return toast("Informe uma margem igual ou maior que 0% e um custo de mão de obra válido.", "error");
+  }
+  state.pricingSettings = { targetMargin: margin, defaultServiceLaborCost: laborCost };
+  saveState();
+  document.getElementById("pricing-settings-modal").close();
+  if (currentPage === "pricing") renderPricing();
+  toast("Configurações de preços salvas.");
+}
+function openPricingRegistration() {
+  const calculation = getPricingCalculation();
+  if (!calculation) return toast("Informe custos e uma margem válida para calcular o preço.", "error");
+  openProductModal("", {
+    kind: calculation.kind,
+    price: calculation.price,
+    cost: calculation.baseCost,
+    laborCost: calculation.laborCost,
+  });
+}
 function isQueVidrioPhone(phone) {
   return Boolean(phone && typeof phone.canonical_id === "string" && /^[a-z0-9][a-z0-9-]*$/.test(phone.canonical_id) && typeof phone.name === "string" && typeof phone.brand_name === "string");
 }
@@ -1448,17 +1534,20 @@ function handleFilmCompatibilityRecentClick(event) {
   document.getElementById("film-compatibility-brand").value = "all";
   renderFilmCompatibility(true);
 }
-function openProductModal(id = "") {
+function openProductModal(id = "", pricingDraft = null) {
   const product = state.products.find((item) => item.id === id);
   document.getElementById("product-form").reset();
   document.getElementById("product-id").value = product?.id || "";
   document.getElementById("product-modal-title").textContent = product ? "Editar item" : "Nova peça ou serviço";
-  document.getElementById("product-kind").value = product?.kind || "product";
+  document.getElementById("product-kind").value = pricingDraft?.kind || product?.kind || "product";
   document.getElementById("product-name").value = product?.name || "";
   document.getElementById("product-category").value = product?.category || "";
   document.getElementById("product-sku").value = product?.sku || "";
-  document.getElementById("product-price").value = product ? money(product.price) : "";
-  document.getElementById("product-cost").value = money(product?.cost ?? 0);
+  document.getElementById("product-price").value = product ? money(product.price) : pricingDraft ? money(pricingDraft.price) : "";
+  document.getElementById("product-cost").value = money(product?.cost ?? pricingDraft?.cost ?? 0);
+  document.getElementById("product-pricing-labor-cost").value = pricingDraft
+    ? money(pricingDraft.laborCost)
+    : product?.pricingLaborCost === null || product?.pricingLaborCost === undefined ? "" : money(product.pricingLaborCost);
   document.getElementById("product-stock").value = product?.stock ?? 0;
   document.getElementById("product-image-file").value = "";
   document.getElementById("product-image-data").value = product?.image || "";
@@ -1524,14 +1613,19 @@ async function saveProduct(event) {
   const price = parseMoney(document.getElementById("product-price").value);
   const cost = kind === "service" ? 0 : readMoneyInput("product-cost");
   const stock = kind === "service" ? 0 : Number(document.getElementById("product-stock").value);
-  if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(cost) || cost < 0 || (kind !== "service" && (!Number.isInteger(stock) || stock < 0))) return toast("Informe preços e estoque válidos.", "error");
+  const pricingLaborInput = document.getElementById("product-pricing-labor-cost").value.trim();
+  const pricingLaborCost = pricingLaborInput ? parseMoney(pricingLaborInput) : null;
+  if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(cost) || cost < 0 || (pricingLaborCost !== null && (!Number.isFinite(pricingLaborCost) || pricingLaborCost < 0)) || (kind !== "service" && (!Number.isInteger(stock) || stock < 0))) return toast("Informe preços, mão de obra e estoque válidos.", "error");
   if (sku && state.products.some((product) => String(product.sku || "").toLocaleLowerCase("pt-BR") === sku.toLocaleLowerCase("pt-BR") && product.id !== id)) return toast("Já existe um item com este código.", "error");
   const existing = state.products.find((product) => product.id === id);
   await productImagePromise;
   const image = document.getElementById("product-image-data").value;
   const item = { id: id || makeId(), name: document.getElementById("product-name").value.trim(), category: document.getElementById("product-category").value.trim(), sku, price, cost, stock, emoji: existing?.emoji || PRODUCT_EMOJIS[state.products.length % PRODUCT_EMOJIS.length], image, kind };
+  if (pricingLaborCost !== null) item.pricingLaborCost = pricingLaborCost;
+  const kindChanged = existing && existing.kind !== kind;
   if (existing) Object.assign(existing, item);
   else state.products.unshift(item);
+  if (kindChanged) delete existing.pricingLaborCost;
   saveState();
   document.getElementById("product-modal").close();
   renderProducts();
@@ -2219,6 +2313,8 @@ document.addEventListener("click", (event) => {
   }
   if (target.dataset.page) setPage(target.dataset.page);
   if (target.dataset.go) setPage(target.dataset.go);
+  if (target.id === "pricing-config-button") openPricingSettings();
+  if (target.id === "apply-pricing-price") openPricingRegistration();
   if (target.dataset.selectProduct) {
     selectedProductId = target.dataset.selectProduct;
     selectedQuantity = 1;
@@ -2378,6 +2474,16 @@ document.getElementById("product-search").addEventListener("keydown", (event) =>
 });
 document.getElementById("inventory-search").addEventListener("input", renderProducts);
 document.getElementById("inventory-filter").addEventListener("change", renderProducts);
+document.getElementById("pricing-kind").addEventListener("change", () => {
+  const laborInput = document.getElementById("pricing-labor-cost");
+  const defaultLabor = pricingSettings().defaultServiceLaborCost;
+  if (document.getElementById("pricing-kind").value === "service" && !laborInput.value.trim() && defaultLabor !== null) {
+    laborInput.value = money(defaultLabor);
+  }
+  updatePricingCalculator();
+});
+document.getElementById("pricing-target-margin").addEventListener("input", updatePricingCalculator);
+document.getElementById("pricing-settings-form").addEventListener("submit", savePricingSettings);
 document.getElementById("film-compatibility-form").addEventListener("submit", (event) => {
   event.preventDefault();
   renderFilmCompatibility(true);
@@ -2471,6 +2577,8 @@ document.querySelectorAll("[data-money-input]").forEach((input) => {
     if (Number.isFinite(value)) event.currentTarget.value = money(value);
   });
 });
+document.getElementById("pricing-base-cost").addEventListener("input", updatePricingCalculator);
+document.getElementById("pricing-labor-cost").addEventListener("input", updatePricingCalculator);
 document.getElementById("service-orders-body").addEventListener("change", (event) => {
   const select = event.target.closest("[data-service-order-status]");
   if (!select) return;
@@ -2798,6 +2906,16 @@ async function loadWorkspace() {
     databaseVersion = createdRow.version;
   }
 
+  const savedPricingSettings = state.pricingSettings && typeof state.pricingSettings === "object" ? state.pricingSettings : {};
+  const savedTargetMargin = Number(savedPricingSettings.targetMargin);
+  const savedServiceLaborCost = savedPricingSettings.defaultServiceLaborCost;
+  state.pricingSettings = {
+    targetMargin: Number.isFinite(savedTargetMargin) && savedTargetMargin >= 0 ? savedTargetMargin : DEFAULT_PRICING_SETTINGS.targetMargin,
+    defaultServiceLaborCost: savedServiceLaborCost !== null && savedServiceLaborCost !== undefined && savedServiceLaborCost !== ""
+      && Number.isFinite(Number(savedServiceLaborCost)) && Number(savedServiceLaborCost) >= 0
+      ? Number(savedServiceLaborCost)
+      : null,
+  };
   databaseWriteBlocked = false;
   const deliveredSalesCreated = state.serviceOrders.reduce((count, order) => {
     if (order.status !== "Entregue") return count;
