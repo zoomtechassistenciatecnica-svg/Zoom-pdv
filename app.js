@@ -325,7 +325,7 @@ function customerCell(name, email = "") {
 }
 function renderRecentSales() {
   const recent = [...state.sales].sort((a, b) => saleDate(b) - saleDate(a)).slice(0, 5);
-  document.getElementById("recent-sales-body").innerHTML = recent.length ? recent.map((sale) => `<tr><td>${customerCell(sale.customerName)}</td><td>${escapeHTML(formatDate(dateKey(saleDate(sale))))}</td><td>${escapeHTML(sale.payment)}</td><td><strong>${money(sale.total)}</strong></td><td><span class="status-pill status-success">Concluída</span></td></tr>`).join("") : `<tr><td colspan="5"><div class="empty-state">Nenhuma venda registrada.</div></td></tr>`;
+  document.getElementById("recent-sales-body").innerHTML = recent.length ? recent.map((sale) => `<tr data-view-sale="${escapeHTML(sale.id)}" tabindex="0" role="button" aria-label="Ver detalhes da venda ${escapeHTML(sale.number)}"><td>${customerCell(sale.customerName)}</td><td>${escapeHTML(formatDate(dateKey(saleDate(sale))))}</td><td>${escapeHTML(sale.payment)}</td><td><strong>${money(sale.total)}</strong></td><td><span class="status-pill status-success">Concluída</span></td></tr>`).join("") : `<tr><td colspan="5"><div class="empty-state">Nenhuma venda registrada.</div></td></tr>`;
 }
 function renderLowStock(products = state.products.filter((product) => product.kind !== "service" && product.stock <= 5)) {
   const list = [...products].sort((a, b) => a.stock - b.stock).slice(0, 4);
@@ -706,6 +706,8 @@ function finishSale() {
     subtotal,
     discount,
     total,
+    receivedAmount: paid,
+    sellerName: currentUserFirstName || "Usuário",
     items: items.map(({ product, quantity }) => ({ productId: product.id, name: product.name, quantity, price: product.price })),
   };
   for (const item of items) if (!item.isCustom && item.product.kind !== "service") item.product.stock -= item.quantity;
@@ -2077,13 +2079,69 @@ function renderReports() {
   document.getElementById("report-average").textContent = money(sales.length ? total / sales.length : 0);
   document.getElementById("report-sales-count").textContent = `${sales.length} pedidos`;
   document.getElementById("report-sales-caption").textContent = `Vendas concluídas · ${rangeLabel.toLocaleLowerCase("pt-BR")}`;
-  document.getElementById("report-sales-body").innerHTML = sales.length ? sales.map((sale) => `<tr><td><strong>#${sale.number}</strong></td><td>${escapeHTML(sale.customerName)}</td><td>${escapeHTML(formatDate(dateKey(saleDate(sale))))}</td><td>${sale.items.reduce((sum, item) => sum + item.quantity, 0)}</td><td>${escapeHTML(sale.payment)}</td><td><strong>${money(sale.total)}</strong></td></tr>`).join("") : `<tr><td colspan="6"><div class="empty-state"><strong>Nenhuma venda neste período</strong>As vendas concluídas aparecerão aqui.</div></td></tr>`;
+  document.getElementById("report-sales-body").innerHTML = sales.length ? sales.map((sale) => `<tr data-view-sale="${escapeHTML(sale.id)}" tabindex="0" role="button" aria-label="Ver detalhes da venda ${escapeHTML(sale.number)}"><td><strong>#${sale.number}</strong></td><td>${escapeHTML(sale.customerName)}</td><td>${escapeHTML(formatDate(dateKey(saleDate(sale))))}</td><td>${sale.items.reduce((sum, item) => sum + item.quantity, 0)}</td><td>${escapeHTML(sale.payment)}</td><td><strong>${money(sale.total)}</strong></td></tr>`).join("") : `<tr><td colspan="6"><div class="empty-state"><strong>Nenhuma venda neste período</strong>As vendas concluídas aparecerão aqui.</div></td></tr>`;
   document.getElementById("report-payments").innerHTML = PAYMENT_METHODS.map((method, index) => {
     const amount = sales.filter((sale) => sale.payment === method).reduce((sum, sale) => sum + sale.total, 0);
     return amount ? `<div class="report-payment-row"><i class="payment-dot" style="background:${COLORS[index]}"></i><span>${escapeHTML(method)}</span><strong>${money(amount)}</strong><small>${total ? Math.round(amount / total * 100) : 0}%</small></div>` : "";
   }).join("") || `<div class="empty-state">Sem dados de pagamento neste período.</div>`;
   const top = [...itemTotals.values()].sort((a, b) => b.quantity - a.quantity).slice(0, 5);
   document.getElementById("top-products").innerHTML = top.length ? top.map((item, index) => `<div class="top-product-row"><span class="top-product-rank">${String(index + 1).padStart(2, "0")}</span><span class="top-product-name"><strong>${escapeHTML(item.name)}</strong><small>${item.quantity} ${item.quantity === 1 ? "unidade vendida" : "unidades vendidas"}</small></span><span class="top-product-amount">${money(item.total)}</span></div>`).join("") : `<div class="empty-state">Sem produtos vendidos neste período.</div>`;
+}
+function openSaleDetails(saleId) {
+  const sale = state.sales.find((item) => String(item.id) === saleId);
+  if (!sale) return toast("Não foi possível localizar esta venda.", "error");
+  const customer = state.customers.find((item) => item.id === sale.customerId);
+  const date = saleDate(sale);
+  const dateLabel = Number.isNaN(date.getTime()) ? "Não informado" : new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "long", year: "numeric" }).format(date);
+  const timeLabel = Number.isNaN(date.getTime()) ? "Não informado" : new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(date);
+  const subtotal = Number.isFinite(Number(sale.subtotal)) ? Number(sale.subtotal) : sale.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const discount = Number(sale.discount) || 0;
+  const received = Number.isFinite(Number(sale.receivedAmount)) ? Number(sale.receivedAmount) : sale.total;
+  const address = customerFullAddress(customer);
+  const detail = (label, value) => `<div class="sale-detail-field"><span>${label}</span><strong>${escapeHTML(value || "Não informado")}</strong></div>`;
+  document.getElementById("sale-details-title").textContent = `Detalhes da venda #${sale.number}`;
+  document.getElementById("sale-details-content").innerHTML = `
+    <div class="sale-detail-overview">
+      <div class="sale-detail-highlight"><span>Número da venda</span><strong>#${escapeHTML(sale.number)}</strong></div>
+      <div class="sale-detail-highlight"><span>Data e hora</span><strong>${escapeHTML(dateLabel)} · ${escapeHTML(timeLabel)}</strong></div>
+      <div class="sale-detail-highlight"><span>Vendedor</span><strong>${escapeHTML(sale.sellerName || "Não informado")}</strong></div>
+      <div class="sale-detail-highlight"><span>Status</span><strong><span class="status-pill status-success">Concluída</span></strong></div>
+    </div>
+    <section class="sale-detail-section">
+      <h3>Cliente</h3>
+      <div class="sale-detail-fields">
+        ${detail("Nome", sale.customerName)}
+        ${detail("Telefone", customer?.phone)}
+        ${detail("CPF", customer?.document)}
+        ${detail("E-mail", customer?.email)}
+        ${detail("Endereço", address)}
+      </div>
+    </section>
+    <section class="sale-detail-section">
+      <h3>Produtos vendidos</h3>
+      <div class="sale-detail-table-wrap"><table class="sale-detail-table">
+        <thead><tr><th>Produto</th><th>Quantidade</th><th>Valor unitário</th><th>Valor total</th></tr></thead>
+        <tbody>${sale.items.map((item) => `<tr><td>${escapeHTML(item.name)}</td><td>${escapeHTML(item.quantity)}</td><td>${money(item.price)}</td><td>${money(item.price * item.quantity)}</td></tr>`).join("")}</tbody>
+      </table></div>
+    </section>
+    <div class="sale-detail-totals">
+      <div><span>Subtotal</span><strong>${money(subtotal)}</strong></div>
+      <div><span>Desconto</span><strong>${money(discount)}</strong></div>
+      <div class="sale-detail-total"><span>Total da venda</span><strong>${money(sale.total)}</strong></div>
+    </div>
+    <section class="sale-detail-section">
+      <h3>Informações do pagamento</h3>
+      <div class="sale-detail-fields">
+        ${detail("Forma de pagamento", sale.payment)}
+        ${detail("Valor recebido", money(received))}
+        ${detail("Troco", money(Math.max(0, received - sale.total)))}
+      </div>
+    </section>
+    <section class="sale-detail-section sale-detail-history">
+      <h3>Histórico da venda</h3>
+      <p><span aria-hidden="true">✓</span><strong>Venda registrada e concluída</strong><time>${escapeHTML(dateLabel)} · ${escapeHTML(timeLabel)}</time></p>
+    </section>`;
+  document.getElementById("sale-details-modal").showModal();
 }
 function exportReport() {
   const sales = selectedReportSales().sort((a, b) => saleDate(a) - saleDate(b));
@@ -2143,11 +2201,17 @@ function recordServiceOrderSale(order) {
     subtotal: total,
     discount: 0,
     total,
+    sellerName: currentUserFirstName || "Usuário",
     items: [{ productId: `service-order-${order.id}`, name, quantity: 1, price: total }],
   });
   return true;
 }
 document.addEventListener("click", (event) => {
+  const saleRow = event.target.closest("tr[data-view-sale]");
+  if (saleRow) {
+    openSaleDetails(saleRow.dataset.viewSale);
+    return;
+  }
   const target = event.target.closest("button");
   if (!target) {
     if (!event.target.closest(".sales-searchbar")) document.getElementById("product-suggestions").hidden = true;
@@ -2236,6 +2300,13 @@ document.addEventListener("click", (event) => {
   if (target.dataset.sharePhoneDeal) void sharePhoneDeal(target.dataset.sharePhoneDeal);
   if (target.dataset.deletePhoneDeal) deletePhoneDeal(target.dataset.deletePhoneDeal);
   if (target.dataset.close) document.getElementById(target.dataset.close).close();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const saleRow = event.target.closest("tr[data-view-sale]");
+  if (!saleRow) return;
+  event.preventDefault();
+  openSaleDetails(saleRow.dataset.viewSale);
 });
 
 document.getElementById("phone-deal-form").addEventListener("submit", savePhoneDeal);
