@@ -4314,13 +4314,46 @@ tbody tr[data-view-sale]:focus-visible {
 
 .sale-detail-table th,
 .sale-detail-table td {
-  padding: 10px 8px;
+  padding: 12px 10px;
   border-bottom: 1px solid #12375e;
   white-space: nowrap;
 }
 
+.sale-detail-table th {
+  background: #0b2342;
+  color: #b7d2f2;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.sale-detail-table td {
+  color: #f5f8ff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
 .sale-detail-table td:first-child {
   white-space: normal;
+  font-weight: 600;
+}
+
+.sale-detail-table td:last-child {
+  color: #62c6ff;
+  font-weight: 700;
+}
+
+.sale-detail-table tbody tr {
+  background: #071b39;
+}
+
+.sale-detail-table tbody tr:nth-child(even) {
+  background: #0b2342;
+}
+
+.sale-detail-table tbody tr:hover {
+  background: #12375e;
 }
 
 .sale-detail-totals {
@@ -4401,6 +4434,31 @@ html[data-theme="light"] .sale-detail-section h3 {
 html[data-theme="light"] .sale-detail-table th,
 html[data-theme="light"] .sale-detail-table td {
   border-color: #e4e6ef;
+}
+
+html[data-theme="light"] .sale-detail-table th {
+  background: #eaf3ff;
+  color: #354b68;
+}
+
+html[data-theme="light"] .sale-detail-table td {
+  color: #242432;
+}
+
+html[data-theme="light"] .sale-detail-table td:last-child {
+  color: #0758d1;
+}
+
+html[data-theme="light"] .sale-detail-table tbody tr {
+  background: #fff;
+}
+
+html[data-theme="light"] .sale-detail-table tbody tr:nth-child(even) {
+  background: #f3f7ff;
+}
+
+html[data-theme="light"] .sale-detail-table tbody tr:hover {
+  background: #eaf3ff;
 }
 
 html[data-theme="light"] .sale-detail-totals .sale-detail-total {
