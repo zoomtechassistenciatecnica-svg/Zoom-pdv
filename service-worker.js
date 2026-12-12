@@ -1,14 +1,75 @@
-const CACHE = "zoom-diagnostico-pwa-v1";
-const CORE = ["./hardware-test.html", "./hardware-test.js", "./css-diagnostico/diagnostico.css", "./supabase-config.js", "./diagnostic.webmanifest", "./assets/zoom-diagnostic.svg", "./assets/zoom-diagnostic-192.png", "./assets/zoom-diagnostic-512.png"];
-self.addEventListener("install", (event) => event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE))));
-self.addEventListener("activate", (event) => event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))));
+const CACHE_NAME = "zoom-tech-pdv-v1";
+const APP_SHELL = [
+  "/",
+  "/index.html",
+  "/styles.css",
+  "/app.js",
+  "/Logo.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
+  "/manifest.webmanifest"
+];
+
+// Não armazenar respostas de login, banco de dados ou funções do Supabase.
+function isSensitiveRequest(url) {
+  return url.hostname !== self.location.hostname ||
+    /\/auth\/v1|\/rest\/v1|\/storage\/v1|\/functions\/v1|supabase/i.test(url.pathname);
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(APP_SHELL);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key.startsWith("zoom-tech-pdv-") && key !== CACHE_NAME)
+      .map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
-  const path = new URL(request.url).pathname;
-  if (!/\/(hardware-test\.html|hardware-test\.js|supabase-config\.js|diagnostic\.webmanifest|css-diagnostico\/diagnostico\.css|assets\/zoom-diagnostic[^/]*\.(svg|png))$/.test(path)) return;
-  event.respondWith(fetch(request).then((response) => {
-    if (response.ok) caches.open(CACHE).then((cache) => cache.put(request, response.clone()));
-    return response;
-  }).catch(() => caches.match(request).then((cached) => cached || new Response("Conecte-se à internet para continuar o diagnóstico.", {status: 503, headers: {"Content-Type":"text/plain; charset=utf-8"}}))));
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (isSensitiveRequest(url)) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          cache.put("/index.html", response.clone());
+        }
+        return response;
+      } catch (_) {
+        return (await caches.match(request)) ||
+          (await caches.match("/index.html")) ||
+          new Response("Você está offline. Conecte-se à internet para abrir o Zoom Tech PDV.",
+            { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+      }
+    })());
+    return;
+  }
+
+  if (url.origin === self.location.origin) {
+    event.respondWith((async () => {
+      const cached = await caches.match(request);
+      const network = fetch(request).then(async (response) => {
+        if (response.ok && response.type === "basic") {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone());
+        }
+        return response;
+      });
+      return cached || network;
+    })());
+  }
 });
