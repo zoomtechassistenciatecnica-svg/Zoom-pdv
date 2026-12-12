@@ -3797,6 +3797,7 @@ html[data-theme="light"] .app-shell.sales-mode .sales-search input {
 .app-shell.sales-mode .checkout-button {
   width: 50%;
   height: 60px;
+  margin-left: auto;
   border-color: #29dc5b;
   border-radius: 9px;
   background: linear-gradient(110deg, #08a534, #13cb3d);
