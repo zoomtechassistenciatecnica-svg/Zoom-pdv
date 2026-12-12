@@ -2,7 +2,7 @@
 
 const DATABASE_ROW_ID = "main-store";
 const PAYMENT_METHODS = ["Pix", "Cartão de crédito", "Cartão de débito", "Dinheiro", "Boleto", "A combinar"];
-const COLORS = ["#087eff", "#18b8ff", "#67d8ff", "#41e984", "#0758d1", "#b08cff"];
+const COLORS = ["#087eff", "#18b8ff", "#67d8ff", "#13d444", "#0758d1", "#b08cff"];
 const PRODUCT_EMOJIS = ["📱", "🔋", "🔌", "🛠️", "🛡️", "📦", "⚡", "🔧"];
 const SERVICE_ORDER_STATUSES = ["Recebida", "Em análise", "Em diagnóstico", "Aguardando aprovação", "Aprovada", "Aguardando peça", "Em reparo", "Pronta", "Concluída", "Entregue", "Cancelada"];
 const DEFAULT_PRICING_SETTINGS = { targetMargin: 50, defaultServiceLaborCost: null };
@@ -1063,11 +1063,11 @@ async function createPaymentReceiptPng(receipt) {
   context.lineTo(right - 15, 208);
   context.stroke();
 
-  context.fillStyle = "#0caa61";
+  context.fillStyle = "#13d444";
   context.beginPath();
   context.arc(width / 2, 286, 52, 0, Math.PI * 2);
   context.fill();
-  context.strokeStyle = "#fff";
+  context.strokeStyle = "#07220d";
   context.lineWidth = 12;
   context.lineCap = "round";
   context.lineJoin = "round";
@@ -1077,7 +1077,7 @@ async function createPaymentReceiptPng(receipt) {
   context.lineTo(width / 2 + 27, 267);
   context.stroke();
 
-  context.fillStyle = "#0b9e58";
+  context.fillStyle = "#13d444";
   context.font = "bold 42px Arial, sans-serif";
   titleLines.forEach((line, index) => context.fillText(line, width / 2, 390 + index * 46));
   context.fillStyle = "#3e4b59";
@@ -1156,7 +1156,7 @@ async function createPaymentReceiptPng(receipt) {
   context.fillText("Zoom Tech", 530, footerY + 70);
   context.font = "italic bold 24px Arial, sans-serif";
   context.fillText("Tecnologia sempre com você!", 530, footerY + 112);
-  context.fillStyle = "#078c58";
+  context.fillStyle = "#13d444";
   context.font = "bold 25px Arial, sans-serif";
   context.fillText("☎", 410, footerY + 157);
   context.fillStyle = "#0b3473";

@@ -85,7 +85,7 @@ async function launch(key) {
   if (key === "gps") return runGps(key);
 }
 function runScreen(key) {
-  const colors = ["#ffffff", "#000000", "#ff0000", "#00c853", "#0066ff"];
+  const colors = ["#ffffff", "#000000", "#ff0000", "#13d444", "#0066ff"];
   let index = 0;
   enterFullScreen();
   openTest(testNames[key], `<div class="fullscreen-screen-test" id="screenTestStage"><div id="colorStage" class="test-pattern" style="background:${colors[0]}"></div><div class="screen-test-overlay"><strong id="colorLabel">Branco (1/5)</strong><button id="nextColorButton" type="button">Próxima cor</button></div></div>`);
@@ -176,9 +176,9 @@ function runTouch(key) {
     context.lineWidth = 1;
     points.forEach((point) => {
       if (point.touched) {
-        context.fillStyle = "#00FF00";
+        context.fillStyle = "#13d444";
         context.fillRect(point.x - point.size / 2, point.y - point.size / 2, point.size, point.size);
-        context.strokeStyle = "#00FF00";
+        context.strokeStyle = "#13d444";
         context.strokeRect(point.x - point.size / 2, point.y - point.size / 2, point.size, point.size);
       } else {
         context.strokeRect(point.x - point.size / 2, point.y - point.size / 2, point.size, point.size);
@@ -225,7 +225,7 @@ function runTouch(key) {
   board.addEventListener("pointerdown", (event) => {
     drawing = true;
     board.setPointerCapture?.(event.pointerId);
-    activeStroke = { color: strokes.length === 0 ? "#ef2b32" : "#00FF00", points: [] };
+    activeStroke = { color: strokes.length === 0 ? "#ef2b32" : "#13d444", points: [] };
     strokes.push(activeStroke);
     const point = getCanvasPoint(event);
     activeStroke.points.push(point);
