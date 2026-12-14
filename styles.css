@@ -5187,31 +5187,31 @@ html[data-theme="light"] .footer-heart {
     order: 2;
   }
 
-  .app-shell.sales-mode .sales-catalog-card {
+  .app-shell.sales-mode .sale-grand-total {
     order: 3;
   }
 
-  .app-shell.sales-mode .selected-product-card {
+  .app-shell.sales-mode .sale-payment-totals {
     order: 4;
   }
 
-  .app-shell.sales-mode .customer-sales-card {
+  .app-shell.sales-mode .checkout-button {
     order: 5;
   }
 
-  .app-shell.sales-mode .sale-grand-total {
+  .app-shell.sales-mode .sales-catalog-card {
     order: 6;
   }
 
-  .app-shell.sales-mode .sale-payment-totals {
+  .app-shell.sales-mode .selected-product-card {
     order: 7;
   }
 
-  .app-shell.sales-mode .checkout-button {
+  .app-shell.sales-mode .sale-warranty {
     order: 8;
   }
 
-  .app-shell.sales-mode .sale-warranty {
+  .app-shell.sales-mode .customer-sales-card {
     order: 9;
   }
 
