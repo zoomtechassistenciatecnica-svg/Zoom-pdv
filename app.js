@@ -708,7 +708,7 @@ function finishSale() {
     subtotal,
     discount,
     total,
-    receivedAmount: paid,
+    receivedAmount: receivedAmount ?? total,
     sellerName: currentUserFirstName || "Usuário",
     items: items.map(({ product, quantity }) => ({ productId: product.id, name: product.name, quantity, price: product.price })),
   };
