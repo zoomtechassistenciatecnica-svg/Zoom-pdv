@@ -857,7 +857,12 @@ async function savePhoneDeal(event) {
   renderPhoneDeals();
   toast("Negociação salva no banco de dados.");
 }
-const RECEIPT_BUSINESS_PHONE = "5574988270000";
+const RECEIPT_BUSINESS_PHONE = "5574981188411";
+function buildServiceOrderTrackingUrl(order) {
+  const url = new URL(window.location.origin);
+  url.searchParams.set("tracking", String(order.number).padStart(4, "0"));
+  return url.toString();
+}
 function receiptDateTime(value) {
   const date = value ? new Date(value) : new Date();
   return Number.isNaN(date.getTime())
@@ -910,7 +915,7 @@ function serviceOrderReceipt(order) {
     amountLabel: "Valor do serviço:",
     amount: money(order.estimate || 0),
     linkLabel: "Acompanhe a ordem de serviço",
-    qrUrl: `https://zoom-tech-gestao.flot.app/tracking?id=${encodeURIComponent(String(order.number).padStart(4, "0"))}`,
+    qrUrl: buildServiceOrderTrackingUrl(order),
   };
 }
 function paymentReceiptWhatsAppText(receipt) {
@@ -935,7 +940,7 @@ function paymentReceiptWhatsAppText(receipt) {
     "_Volte sempre!_",
     "*Zoom Tech*",
     "_Tecnologia sempre com você!_",
-    `☎ (74) 98827-0000`,
+    `☎ (74) 98118-8411`,
     `🔗 ${clean(receipt.linkLabel)}: ${receipt.qrUrl}`,
   ].join("\n");
 }
@@ -960,7 +965,7 @@ function paymentReceiptContent(receipt, qrDataUrl = "") {
     <section class="zoom-receipt-transaction"><h2><span aria-hidden="true">▤</span>${escapeHTML(receipt.sectionTitle)}</h2>${receipt.details.map(row).join("")}</section>
     <div class="zoom-receipt-total"><strong>${escapeHTML(receipt.amountLabel)}</strong><strong>${escapeHTML(receipt.amount)}</strong></div>
     <div class="zoom-receipt-divider"></div>
-    <footer class="zoom-receipt-footer">${qr}<div><strong>Volte sempre!</strong><b>Zoom Tech</b><span>Tecnologia sempre<br>com você!</span><a href="https://wa.me/${RECEIPT_BUSINESS_PHONE}">☎ (74) 98827-0000</a></div></footer>
+    <footer class="zoom-receipt-footer">${qr}<div><strong>Volte sempre!</strong><b>Zoom Tech</b><span>Tecnologia sempre<br>com você!</span><a href="https://wa.me/${RECEIPT_BUSINESS_PHONE}">☎ (74) 98118-8411</a></div></footer>
   </article>`;
 }
 function wrapReceiptText(value, maxCharacters) {
@@ -1161,7 +1166,7 @@ async function createPaymentReceiptPng(receipt) {
   context.fillText("☎", 410, footerY + 157);
   context.fillStyle = "#0b3473";
   context.textAlign = "left";
-  context.fillText("(74) 98827-0000", 435, footerY + 157);
+  context.fillText("(74) 98118-8411", 435, footerY + 157);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
@@ -1260,7 +1265,7 @@ function renderProducts() {
     const isService = product.kind === "service";
     const status = isService ? ["status-neutral", "Serviço"] : product.stock === 0 ? ["status-danger", "Sem estoque"] : product.stock <= 5 ? ["status-warning", "Estoque baixo"] : ["status-success", "Disponível"];
     const thumbnail = product.image ? `<img class="product-thumb-image" src="${escapeHTML(product.image)}" alt="">` : escapeHTML(product.emoji || "📦");
-    return `<tr class="inventory-product-row"><td data-label="Produto"><div class="inventory-product"><span class="product-thumb">${thumbnail}</span><strong>${escapeHTML(product.name)}</strong></div></td><td data-label="Categoria">${escapeHTML(product.category)}</td><td data-label="Código">${escapeHTML(product.sku || "—")}</td><td data-label="Preço"><strong>${money(product.price)}</strong></td><td data-label="Estoque">${isService ? "—" : `${product.stock} un.`}</td><td data-label="Status"><span class="status-pill ${status[0]}">${status[1]}</span></td><td data-label="Ações"><div class="inventory-row-actions"><button class="table-action" data-edit-product="${escapeHTML(product.id)}" aria-label="Editar ${escapeHTML(product.name)}">✎</button><button class="table-action delete" data-delete-product="${escapeHTML(product.id)}" aria-label="Excluir ${escapeHTML(product.name)}">×</button></div></td></tr>`;
+    return `<tr class="inventory-product-row"><td data-label="Produto"><div class="inventory-product"><span class="product-thumb">${thumbnail}</span><strong>${escapeHTML(product.name)}</strong></div></td><td data-label="Categoria">${escapeHTML(product.category)}</td><td data-label="Código">${escapeHTML(product.sku || "—")}</td><td data-label="Preço"><strong>${money(product.price)}</strong></td><td data-label="Estoque">${isService ? "—" : `${product.stock} un.`}</td><td data-label="Status"><span class="status-pill ${status[0]}">${status[1]}</span></td><td data-label="Ações"><div class="inventory-row-actions"><button class="table-action" data-edit-product="${escapeHTML(product.id)}" aria-label="Editar ${escapeHTML(product.name)}">Editar</button><button class="table-action delete" data-delete-product="${escapeHTML(product.id)}" aria-label="Excluir ${escapeHTML(product.name)}">×</button></div></td></tr>`;
   }).join("") : `<tr class="inventory-empty-row"><td colspan="7"><div class="empty-state"><strong>Nenhuma peça, acessório ou serviço encontrado</strong>Experimente ajustar os filtros.</div></td></tr>`;
   document.getElementById("inventory-footer").textContent = `Exibindo ${products.length} de ${state.products.length} produtos`;
 }
@@ -1651,7 +1656,7 @@ function renderCustomers() {
   document.getElementById("customers-body").innerHTML = customers.length ? customers.map((customer) => {
     const activity = orders.get(customer.id) || { count: 0, total: 0 };
     const contact = [customer.email, customer.phone].filter(Boolean).map(escapeHTML).join("<br>") || "—";
-    return `<tr><td>${customerCell(customer.name)}</td><td>${contact}</td><td>${escapeHTML(formatDate(customer.createdAt))}</td><td>${activity.count}</td><td><strong>${money(activity.total)}</strong></td><td><button class="table-action" data-edit-customer="${escapeHTML(customer.id)}" aria-label="Editar ${escapeHTML(customer.name)}">✎</button><button class="table-action delete" data-delete-customer="${escapeHTML(customer.id)}" aria-label="Excluir ${escapeHTML(customer.name)}">×</button></td></tr>`;
+    return `<tr><td>${customerCell(customer.name)}</td><td>${contact}</td><td>${escapeHTML(formatDate(customer.createdAt))}</td><td>${activity.count}</td><td><strong>${money(activity.total)}</strong></td><td><button class="table-action" data-edit-customer="${escapeHTML(customer.id)}" aria-label="Editar ${escapeHTML(customer.name)}">Editar</button><button class="table-action delete" data-delete-customer="${escapeHTML(customer.id)}" aria-label="Excluir ${escapeHTML(customer.name)}">×</button></td></tr>`;
   }).join("") : `<tr><td colspan="6"><div class="empty-state"><strong>Nenhum cliente encontrado</strong>Cadastre seus clientes para acompanhar as compras.</div></td></tr>`;
 }
 function renderServiceOrders() {
@@ -3076,6 +3081,41 @@ async function startMfaVerification() {
   document.getElementById("mfa-code").focus();
 }
 
+async function initializePublicServiceTracking(client, trackingNumber) {
+  document.getElementById("login-screen").hidden = true;
+  document.querySelector(".app-shell").hidden = true;
+  const view = document.getElementById("public-service-tracking");
+  view.hidden = false;
+  const target = view.querySelector("#public-service-tracking-content");
+  target.innerHTML = "<p>Consultando a ordem de serviço...</p>";
+
+  const { data: row, error } = await client
+    .from("pdv_data")
+    .select("data")
+    .eq("id", DATABASE_ROW_ID)
+    .maybeSingle();
+
+  if (error) {
+    target.innerHTML = "<strong>Não foi possível consultar esta ordem.</strong>";
+    return;
+  }
+
+  const orders = Array.isArray(row?.data?.serviceOrders) ? row.data.serviceOrders : [];
+  const order = orders.find((item) => String(item.number).padStart(4, "0") === trackingNumber);
+  if (!order) {
+    target.innerHTML = "<strong>Ordem de serviço não encontrada.</strong>";
+    return;
+  }
+
+  target.innerHTML = `
+    <p class="eyebrow">ACOMPANHAMENTO DA ORDEM</p>
+    <h1>OS-${String(order.number).padStart(4, "0")}</h1>
+    <div class="status-pill status-warning">${escapeHTML(order.status || "Não informado")}</div>
+    <p><strong>Aparelho:</strong> ${escapeHTML([order.deviceBrand, order.deviceModel, order.device].filter(Boolean).join(" ") || "Não informado")}</p>
+    <p><strong>Defeito / serviço:</strong> ${escapeHTML(order.issue || "Não informado")}</p>
+    <p><strong>Entrada:</strong> ${escapeHTML(formatDate(order.createdAt))}</p>`;
+}
+
 async function initializeAuthentication() {
   const sensitiveAuthParams = new URLSearchParams(window.location.search);
   if (sensitiveAuthParams.has("email") || sensitiveAuthParams.has("password")) {
@@ -3100,6 +3140,11 @@ async function initializeAuthentication() {
     supabaseClient = globalThis.supabase.createClient(url.origin, config.anonKey, {
       auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true },
     });
+    const trackingNumber = new URLSearchParams(window.location.search).get("tracking");
+    if (trackingNumber) {
+      await initializePublicServiceTracking(supabaseClient, trackingNumber);
+      return;
+    }
   } catch (error) {
     console.error("Configuração do Supabase inválida:", error);
     document.getElementById("login-submit").disabled = true;

@@ -5,6 +5,11 @@ const PAYMENT_METHODS = ["Pix", "Cartão de crédito", "Cartão de débito", "Di
 const COLORS = ["#087eff", "#18b8ff", "#67d8ff", "#13d444", "#0758d1", "#b08cff"];
 const PRODUCT_EMOJIS = ["📱", "🔋", "🔌", "🛠️", "🛡️", "📦", "⚡", "🔧"];
 const SERVICE_ORDER_STATUSES = ["Recebida", "Em análise", "Em diagnóstico", "Aguardando aprovação", "Aprovada", "Aguardando peça", "Em reparo", "Pronta", "Concluída", "Entregue", "Cancelada"];
+function buildServiceOrderTrackingUrl(order) {
+  const url = new URL(window.location.origin);
+  url.searchParams.set("tracking", String(order.number).padStart(4, "0"));
+  return url.toString();
+}
 const FILM_COMPATIBILITY_ROWS = globalThis.FILM_COMPATIBILITY_DATA;
 if (!Array.isArray(FILM_COMPATIBILITY_ROWS) || FILM_COMPATIBILITY_ROWS.some((row) => !row || typeof row.brand !== "string" || !Array.isArray(row.models) || !row.models.length)) {
   throw new Error("A tabela de compatibilidade de películas não foi carregada corretamente.");
@@ -622,7 +627,7 @@ function renderProducts() {
     const isService = product.kind === "service";
     const status = isService ? ["status-neutral", "Serviço"] : product.stock === 0 ? ["status-danger", "Sem estoque"] : product.stock <= 5 ? ["status-warning", "Estoque baixo"] : ["status-success", "Disponível"];
     const thumbnail = product.image ? `<img class="product-thumb-image" src="${escapeHTML(product.image)}" alt="">` : escapeHTML(product.emoji || "📦");
-    return `<tr><td><div class="inventory-product"><span class="product-thumb">${thumbnail}</span><strong>${escapeHTML(product.name)}</strong></div></td><td>${escapeHTML(product.category)}</td><td>${escapeHTML(product.sku || "—")}</td><td><strong>${money(product.price)}</strong></td><td>${isService ? "—" : `${product.stock} un.`}</td><td><span class="status-pill ${status[0]}">${status[1]}</span></td><td><button class="table-action" data-edit-product="${escapeHTML(product.id)}" aria-label="Editar ${escapeHTML(product.name)}">✎</button><button class="table-action delete" data-delete-product="${escapeHTML(product.id)}" aria-label="Excluir ${escapeHTML(product.name)}">×</button></td></tr>`;
+    return `<tr><td><div class="inventory-product"><span class="product-thumb">${thumbnail}</span><strong>${escapeHTML(product.name)}</strong></div></td><td>${escapeHTML(product.category)}</td><td>${escapeHTML(product.sku || "—")}</td><td><strong>${money(product.price)}</strong></td><td>${isService ? "—" : `${product.stock} un.`}</td><td><span class="status-pill ${status[0]}">${status[1]}</span></td><td><button class="table-action" data-edit-product="${escapeHTML(product.id)}" aria-label="Editar ${escapeHTML(product.name)}">Editar</button><button class="table-action delete" data-delete-product="${escapeHTML(product.id)}" aria-label="Excluir ${escapeHTML(product.name)}">×</button></td></tr>`;
   }).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>Nenhuma peça, acessório ou serviço encontrado</strong>Experimente ajustar os filtros.</div></td></tr>`;
   document.getElementById("inventory-footer").textContent = `Exibindo ${products.length} de ${state.products.length} produtos`;
 }
@@ -788,7 +793,7 @@ function renderCustomers() {
   document.getElementById("customers-body").innerHTML = customers.length ? customers.map((customer) => {
     const activity = orders.get(customer.id) || { count: 0, total: 0 };
     const contact = [customer.email, customer.phone].filter(Boolean).map(escapeHTML).join("<br>") || "—";
-    return `<tr><td>${customerCell(customer.name)}</td><td>${contact}</td><td>${escapeHTML(formatDate(customer.createdAt))}</td><td>${activity.count}</td><td><strong>${money(activity.total)}</strong></td><td><button class="table-action" data-edit-customer="${escapeHTML(customer.id)}" aria-label="Editar ${escapeHTML(customer.name)}">✎</button><button class="table-action delete" data-delete-customer="${escapeHTML(customer.id)}" aria-label="Excluir ${escapeHTML(customer.name)}">×</button></td></tr>`;
+    return `<tr><td>${customerCell(customer.name)}</td><td>${contact}</td><td>${escapeHTML(formatDate(customer.createdAt))}</td><td>${activity.count}</td><td><strong>${money(activity.total)}</strong></td><td><button class="table-action" data-edit-customer="${escapeHTML(customer.id)}" aria-label="Editar ${escapeHTML(customer.name)}">Editar</button><button class="table-action delete" data-delete-customer="${escapeHTML(customer.id)}" aria-label="Excluir ${escapeHTML(customer.name)}">×</button></td></tr>`;
   }).join("") : `<tr><td colspan="6"><div class="empty-state"><strong>Nenhum cliente encontrado</strong>Cadastre seus clientes para acompanhar as compras.</div></td></tr>`;
 }
 function renderServiceOrders() {
@@ -1194,7 +1199,7 @@ async function shareServiceOrder(id) {
   const filename = `ordem-de-servico-${String(order.number).padStart(4, "0")}.pdf`;
   const device = [order.deviceType, order.deviceBrand, order.deviceModel || order.device].filter(Boolean).join(" ");
   const serial = order.serial || "Não informado";
-  const trackingUrl = `https://zoom-tech-gestao.flot.app/tracking?id=${encodeURIComponent(String(order.number).padStart(4, "0"))}`;
+  const trackingUrl = buildServiceOrderTrackingUrl(order);
   const lines = [
     `📋 ORDEM DE SERVIÇO · ${number}`,
     `Status: ${order.status || "Não informado"}`,
@@ -2125,6 +2130,21 @@ async function startMfaVerification() {
   document.getElementById("mfa-code").focus();
 }
 
+async function initializePublicServiceTracking(client, trackingNumber) {
+  document.getElementById("login-screen").hidden = true;
+  document.querySelector(".app-shell").hidden = true;
+  const view = document.getElementById("public-service-tracking");
+  view.hidden = false;
+  const target = view.querySelector("#public-service-tracking-content");
+  target.innerHTML = "<p>Consultando a ordem de serviço...</p>";
+  const { data: row, error } = await client.from("pdv_data").select("data").eq("id", DATABASE_ROW_ID).maybeSingle();
+  if (error) return void (target.innerHTML = "<strong>Não foi possível consultar esta ordem.</strong>");
+  const orders = Array.isArray(row?.data?.serviceOrders) ? row.data.serviceOrders : [];
+  const order = orders.find((item) => String(item.number).padStart(4, "0") === trackingNumber);
+  if (!order) return void (target.innerHTML = "<strong>Ordem de serviço não encontrada.</strong>");
+  target.innerHTML = `<p class="eyebrow">ACOMPANHAMENTO DA ORDEM</p><h1>OS-${String(order.number).padStart(4, "0")}</h1><div class="status-pill status-warning">${escapeHTML(order.status || "Não informado")}</div><p><strong>Aparelho:</strong> ${escapeHTML([order.deviceBrand, order.deviceModel, order.device].filter(Boolean).join(" ") || "Não informado")}</p><p><strong>Defeito / serviço:</strong> ${escapeHTML(order.issue || "Não informado")}</p><p><strong>Entrada:</strong> ${escapeHTML(formatDate(order.createdAt))}</p>`;
+}
+
 async function initializeAuthentication() {
   const sensitiveAuthParams = new URLSearchParams(window.location.search);
   if (sensitiveAuthParams.has("email") || sensitiveAuthParams.has("password")) {
@@ -2149,6 +2169,11 @@ async function initializeAuthentication() {
     supabaseClient = globalThis.supabase.createClient(url.origin, config.anonKey, {
       auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true },
     });
+    const trackingNumber = new URLSearchParams(window.location.search).get("tracking");
+    if (trackingNumber) {
+      await initializePublicServiceTracking(supabaseClient, trackingNumber);
+      return;
+    }
   } catch (error) {
     console.error("Configuração do Supabase inválida:", error);
     document.getElementById("login-submit").disabled = true;
