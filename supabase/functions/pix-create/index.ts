@@ -12,6 +12,7 @@ Deno.serve(async (req) => {
     const saleId = String(body.saleId ?? "").trim();
     const customerId = String(body.customerId ?? "").trim() || null;
     const discount = Number(body.discount);
+    const warrantyDays = Number(body.warrantyDays) === 90 ? 90 : 0;
     const requestedItems = Array.isArray(body.items) ? body.items : [];
     if (!saleId || requestedItems.length === 0) return json({ error: "Itens da venda inválidos." }, 400);
     if (!Number.isFinite(discount) || discount < 0) return json({ error: "Desconto inválido." }, 400);
@@ -109,6 +110,7 @@ Deno.serve(async (req) => {
       subtotal: subtotalCents / 100,
       discount: discountCents / 100,
       total: amountCents / 100,
+      warrantyDays,
       items: itemRows,
     };
 

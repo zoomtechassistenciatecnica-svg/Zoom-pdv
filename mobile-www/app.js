@@ -862,6 +862,21 @@ function fillServiceOrderCustomer(customer) {
   document.getElementById("service-order-email").value = customer?.email || "";
   document.getElementById("service-order-address").value = address;
 }
+function setServiceOrderWarranty(days) {
+  const warrantyDays = Number(days) === 90 ? 90 : 0;
+  const input = document.getElementById("service-order-warranty");
+  if (input) input.value = String(warrantyDays);
+  document.querySelectorAll("[data-service-order-warranty]").forEach((button) => {
+    const active = Number(button.dataset.serviceOrderWarranty) === warrantyDays;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
+document.querySelectorAll("[data-service-order-warranty]").forEach((button) => {
+  button.addEventListener("click", () => setServiceOrderWarranty(button.dataset.serviceOrderWarranty));
+});
+
 function openServiceOrderModal() {
   const select = document.getElementById("service-order-customer");
   select.innerHTML = `<option value="">Consumidor final</option>${state.customers.map((customer) => `<option value="${escapeHTML(customer.id)}">${escapeHTML(customer.name)}</option>`).join("")}`;
@@ -875,7 +890,8 @@ function openServiceOrderModal() {
   document.getElementById("service-order-opened-at").value = dateTimeLocalValue(now);
   document.getElementById("service-order-due-date").value = dateKey(deliveryDate);
   document.getElementById("service-order-status-input").value = "Recebida";
-  document.getElementById("service-order-warranty").value = "90";
+  if (document.getElementById("service-order-warranty")) document.getElementById("service-order-warranty").value = "90";
+  setServiceOrderWarranty(90);
   document.getElementById("service-order-number-preview").textContent = `OS-${String(state.nextServiceOrderNumber).padStart(4, "0")}`;
   updateServiceOrderTotal();
   document.getElementById("service-order-modal").showModal();
@@ -906,7 +922,7 @@ function saveServiceOrder(event) {
     : document.getElementById("service-order-password").value.trim();
   if (passwordType === "numeric" && password && !/^\d+$/.test(password)) return toast("A senha numérica deve conter somente números.", "error");
   const warrantyDays = Number(document.getElementById("service-order-warranty").value);
-  if (!Number.isInteger(warrantyDays) || warrantyDays !== 90) return toast("A garantia deve ser de 3 meses (90 dias).", "error");
+  if (!Number.isInteger(warrantyDays) || ![0, 90].includes(warrantyDays)) return toast("Selecione uma opção de garantia válida.", "error");
   const order = {
     id: makeId(),
     number: state.nextServiceOrderNumber++,
@@ -995,7 +1011,7 @@ async function openServiceOrderDetails(id) {
     section("Equipamento", [row("Tipo", order.deviceType), row("Marca", order.deviceBrand), row("Modelo", order.deviceModel || order.device), row("Número de série / IMEI", order.serial), row(...serviceOrderPasswordDetails(order)), row("Estado de conservação", order.condition), row("Acessórios inclusos", order.accessories)]),
     section("Diagnóstico", [row("Defeito relatado", order.issue), row("Laudo técnico", order.diagnosis)]),
     section("Laudo de hardware", [row("Recebido em", hardwareCreatedAt), row("Aparelho", order.hardwareDiagnostics?.device?.model || order.hardwareDiagnostics?.device?.brand || "—"), row("Resumo", order.hardwareDiagnostics ? `${hardwareSummary.approved || 0} aprovados · ${hardwareSummary.failed || 0} reprovados · ${hardwareSummary.unsupported || 0} não suportados · ${hardwareSummary.pending || 0} pendentes` : "Aguardando envio do cliente"), ...hardwareRows]),
-    section("Valores e execução", [row("Mão de obra", money(order.labor || 0)), row("Peças / componentes", order.parts), row("Total de peças", money(order.partsTotal || 0)), row("Total do orçamento", money(order.estimate || 0)), row("Pagamento combinado", order.payment), row("Garantia", "3 meses (90 dias)"), row("Cobertura da garantia", "Defeitos relacionados ao serviço realizado e às peças substituídas pela loja."), row("Validade da garantia", "Contada a partir da entrega. Apresentar esta OS. Não cobre mau uso, quedas, impactos, líquidos, alterações, reparo por terceiros, quebra física ou danos posteriores.")]),
+    section("Valores e execução", [row("Mão de obra", money(order.labor || 0)), row("Peças / componentes", order.parts), row("Total de peças", money(order.partsTotal || 0)), row("Total do orçamento", money(order.estimate || 0)), row("Pagamento combinado", order.payment), row("Garantia", Number(order.warrantyDays) === 90 ? "3 meses (90 dias)" : "Sem garantia"), ...(Number(order.warrantyDays) === 90 ? [row("Cobertura da garantia", "Defeitos relacionados ao serviço realizado e às peças substituídas pela loja."), row("Validade da garantia", "Contada a partir da entrega. Apresentar esta OS. Não cobre mau uso, quedas, impactos, líquidos, alterações, reparo por terceiros, quebra física ou danos posteriores.")] : [row("Cobertura da garantia", "Sem cobertura para defeitos posteriores ao serviço realizado.")])]),
     section("Termos e assinaturas", [row("Autorização de diagnóstico", order.authorized ? "Aceita" : "Não registrada"), row("Termo de equipamento abandonado (90 dias)", order.abandonedTermsAccepted ? "Aceito" : "Não registrado"), row("Responsabilidade sobre dados / backup", order.dataTermsAccepted ? "Aceito" : "Não registrado"), row("Assinatura do cliente", order.customerSignature), row("Assinatura do técnico", order.technicianSignature)]),
   ].join("");
   document.querySelector("#service-order-details-modal .modal-heading").after(hardwareShareSection);
@@ -1018,7 +1034,7 @@ function serviceOrderDocument(order) {
     section("Equipamento", [row("Tipo", order.deviceType), row("Marca", order.deviceBrand), row("Modelo", order.deviceModel || order.device), row("Número de série / IMEI", order.serial), row(...serviceOrderPasswordDetails(order)), row("Estado de conservação", order.condition), row("Acessórios inclusos", order.accessories)]),
     section("Diagnóstico", [row("Defeito relatado", order.issue), row("Laudo técnico", order.diagnosis)]),
     section("Laudo de hardware", [row("Aparelho", order.hardwareDiagnostics?.device?.model || order.hardwareDiagnostics?.device?.brand || "—"), row("Resumo", order.hardwareDiagnostics ? `${order.hardwareDiagnostics.summary?.approved || 0} aprovados · ${order.hardwareDiagnostics.summary?.failed || 0} reprovados · ${order.hardwareDiagnostics.summary?.pending || 0} pendentes` : "Aguardando envio do cliente")]),
-    section("Valores e execução", [row("Mão de obra", money(order.labor || 0)), row("Peças / componentes", order.parts), row("Total de peças", money(order.partsTotal || 0)), row("Total do orçamento", money(order.estimate || 0)), row("Pagamento combinado", order.payment), row("Garantia", "3 meses (90 dias)"), row("Cobertura da garantia", "Defeitos relacionados ao serviço realizado e às peças substituídas pela loja."), row("Validade da garantia", "Contada a partir da entrega. Apresentar esta OS. Não cobre mau uso, quedas, impactos, líquidos, alterações, reparo por terceiros, quebra física ou danos posteriores.")]),
+    section("Valores e execução", [row("Mão de obra", money(order.labor || 0)), row("Peças / componentes", order.parts), row("Total de peças", money(order.partsTotal || 0)), row("Total do orçamento", money(order.estimate || 0)), row("Pagamento combinado", order.payment), row("Garantia", Number(order.warrantyDays) === 90 ? "3 meses (90 dias)" : "Sem garantia"), ...(Number(order.warrantyDays) === 90 ? [row("Cobertura da garantia", "Defeitos relacionados ao serviço realizado e às peças substituídas pela loja."), row("Validade da garantia", "Contada a partir da entrega. Apresentar esta OS. Não cobre mau uso, quedas, impactos, líquidos, alterações, reparo por terceiros, quebra física ou danos posteriores.")] : [row("Cobertura da garantia", "Sem cobertura para defeitos posteriores ao serviço realizado.")])]),
     section("Termos e assinaturas", [
       row("Autorização de diagnóstico", order.authorized ? "Aceita" : "Não registrada"),
       row("Termo de equipamento abandonado (90 dias)", order.abandonedTermsAccepted ? "Aceito" : "Não registrado"),
@@ -1054,7 +1070,7 @@ function serviceOrderPdf(order) {
     ["Cliente", [["Nome / razão social", order.customerName], ["CPF / CNPJ", order.customerDocument], ["Telefone principal", order.customerPhone], ["Telefone para recado / WhatsApp", order.customerSecondaryPhone], ["E-mail", order.customerEmail], ["Endereço", order.customerAddress]]],
     ["Equipamento", [["Tipo", order.deviceType], ["Marca", order.deviceBrand], ["Modelo", order.deviceModel || order.device], ["Número de série / IMEI", order.serial], serviceOrderPasswordDetails(order), ["Estado de conservação", order.condition], ["Acessórios inclusos", order.accessories]]],
     ["Diagnóstico", [["Defeito relatado", order.issue], ["Laudo técnico", order.diagnosis], ["Laudo de hardware", order.hardwareDiagnostics ? `${order.hardwareDiagnostics.summary?.approved || 0} aprovados; ${order.hardwareDiagnostics.summary?.failed || 0} reprovados; ${order.hardwareDiagnostics.summary?.pending || 0} pendentes` : "Não recebido"]]],
-    ["Valores e execução", [["Mão de obra", money(order.labor || 0)], ["Peças / componentes", order.parts], ["Total de peças", money(order.partsTotal || 0)], ["Total do orçamento", money(order.estimate || 0)], ["Pagamento combinado", order.payment], ["Garantia", "3 meses (90 dias)"], ["Cobertura da garantia", "Defeitos relacionados ao serviço realizado e às peças substituídas pela loja."], ["Validade da garantia", "Contada a partir da entrega. Apresentar esta OS. Não cobre mau uso, quedas, impactos, líquidos, alterações, reparo por terceiros, quebra física ou danos posteriores."]]],
+    ["Valores e execução", [["Mão de obra", money(order.labor || 0)], ["Peças / componentes", order.parts], ["Total de peças", money(order.partsTotal || 0)], ["Total do orçamento", money(order.estimate || 0)], ["Pagamento combinado", order.payment], ["Garantia", Number(order.warrantyDays) === 90 ? "3 meses (90 dias)" : "Sem garantia"], ...(Number(order.warrantyDays) === 90 ? [["Cobertura da garantia", "Defeitos relacionados ao serviço realizado e às peças substituídas pela loja."], ["Validade da garantia", "Contada a partir da entrega. Apresentar esta OS. Não cobre mau uso, quedas, impactos, líquidos, alterações, reparo por terceiros, quebra física ou danos posteriores."]] : [["Cobertura da garantia", "Sem cobertura para defeitos posteriores ao serviço realizado."]])]],
     ["Termos e assinaturas", [
       ["Autorização de diagnóstico", order.authorized ? "Aceita" : "Não registrada"],
       ["Termo de equipamento abandonado (90 dias)", order.abandonedTermsAccepted ? "Aceito" : "Não registrado"],
@@ -1223,9 +1239,9 @@ async function shareServiceOrder(id) {
     `Peças: ${money(order.partsTotal || 0)}`,
     `Total do orçamento: ${money(order.estimate || 0)}`,
     "",
-    `🛡️ Garantia: 3 meses (90 dias).`,
-    `Cobertura: defeitos relacionados ao serviço realizado e às peças substituídas pela loja, contados a partir da entrega.`,
-    `Validade: apresentar esta OS. Não cobre mau uso, quedas, impactos, líquidos, alterações, reparo por terceiros, quebra física ou danos posteriores.`,
+    Number(order.warrantyDays) === 90
+      ? `🛡️ Garantia: 3 meses (90 dias).\nCobertura: defeitos relacionados ao serviço realizado e às peças substituídas pela loja, contados a partir da entrega.\nValidade: apresentar esta OS. Não cobre mau uso, quedas, impactos, líquidos, alterações, reparo por terceiros, quebra física ou danos posteriores.`
+      : `🛡️ Sem garantia.\nEsta OS não possui cobertura para defeitos posteriores ao serviço realizado.`,
     "",
     `🔍 Acompanhe o andamento da OS:`,
     trackingUrl,
@@ -1893,6 +1909,7 @@ function initializeClientHardwareTest() {
     && new URLSearchParams(window.location.search).get("hardware") !== "1") return false;
   document.getElementById("login-screen").hidden = true;
   document.querySelector(".app-shell").hidden = true;
+  document.body.classList.add("public-tracking");
   document.getElementById("client-hardware-test").hidden = false;
 
   document.querySelectorAll("#client-hardware-grid .hardware-test-button").forEach((button) => {
