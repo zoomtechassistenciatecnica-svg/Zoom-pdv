@@ -5822,3 +5822,47 @@ html[data-theme="light"] #page-products .product-thumb {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (min-width: 851px) {
+  .app-shell.sales-mode .sales-category-tabs,
+  .app-shell.sales-mode .sales-catalog-card {
+    display: none;
+  }
+}
+
+@media (max-width: 850px) {
+  .app-shell.sales-mode .sales-category-tabs,
+  .app-shell.sales-mode .selected-product-card {
+    display: none;
+  }
+
+  .app-shell.sales-mode .sales-catalog-card {
+    display: block;
+    order: 1;
+    max-height: none;
+    overflow: visible;
+    padding: 2px;
+  }
+
+  .app-shell.sales-mode .sales-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
+    gap: 8px;
+  }
+
+  .app-shell.sales-mode .sales-product-card {
+    min-height: 0;
+  }
+
+  .app-shell.sales-mode .sales-product-image {
+    width: 100%;
+    height: clamp(100px, 13vw, 150px);
+    flex-basis: auto;
+    aspect-ratio: 4 / 3;
+    box-sizing: border-box;
+  }
+
+  .app-shell.sales-mode .sales-product-image img {
+    object-fit: contain !important;
+    object-position: center;
+  }
+}
