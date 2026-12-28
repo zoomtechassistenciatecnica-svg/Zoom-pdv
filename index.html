@@ -167,7 +167,6 @@
         <button class="nav-link" data-page="pricing"><span class="nav-icon">％</span><span class="nav-label">Precificação</span></button>
         <button class="nav-link" data-page="film-compatibility"><span class="nav-icon">▦</span><span class="nav-label">Compatibilidade de películas</span></button>
         <button class="nav-link" data-page="customers"><span class="nav-icon">♙</span><span class="nav-label">Clientes</span></button>
-        <button class="nav-link" data-page="hardware-test"><span class="nav-icon">⚙</span><span class="nav-label">Teste de Hardware</span></button>
         <button class="nav-link" data-page="reports"><span class="nav-icon">▥</span><span class="nav-label">Relatórios</span></button>
       </nav>
     </aside>
@@ -422,45 +421,6 @@
           </div>
         </section>
 
-        <section class="page" id="page-hardware-test">
-          <div class="hardware-test-page">
-            <div class="hardware-test-heading">
-              <div>
-                <p class="eyebrow">DIAGNÓSTICO DO APARELHO</p>
-                <h1>Teste de Hardware</h1>
-                <p class="heading-subtitle">Marque cada componente conforme o resultado do teste.</p>
-              </div>
-              <div class="hardware-test-actions">
-                <button type="button" class="button button-primary" id="hardware-share">Compartilhar com cliente</button>
-                <button type="button" class="button button-primary" id="hardware-open-complete">Abrir diagnóstico completo</button>
-                <button type="button" class="button button-secondary" id="hardware-reset">↻ Reiniciar</button>
-              </div>
-            </div>
-
-            <div class="hardware-modes" aria-label="Modo de exibição">
-              <button type="button" class="hardware-mode active" data-hardware-mode="all">Todos</button>
-              <button type="button" class="hardware-mode hardware-mode-red" data-hardware-mode="failed">Falhas</button>
-              <button type="button" class="hardware-mode hardware-mode-green" data-hardware-mode="passed">Aprovados</button>
-              <button type="button" class="hardware-mode hardware-mode-blue" data-hardware-mode="untested">Pendentes</button>
-            </div>
-
-            <div class="hardware-test-grid" id="hardware-test-grid">
-              <button type="button" class="hardware-test-button" data-hardware="RED"><span>Red</span><small>Teste da tela</small></button>
-              <button type="button" class="hardware-test-button" data-hardware="GREEN"><span>Green</span><small>Teste da tela</small></button>
-              <button type="button" class="hardware-test-button" data-hardware="BLUE"><span>Blue</span><small>Teste da tela</small></button>
-              <button type="button" class="hardware-test-button" data-hardware="Receiver"><span>Receiver</span><small>Sensor</small></button>
-              <button type="button" class="hardware-test-button" data-hardware="Vibration"><span>Vibration</span><small>Tocar</small></button>
-              <button type="button" class="hardware-test-button" data-hardware="Mega cam"><span>Megacam</span><small>Speake/Flash</small></button>
-              <button type="button" class="hardware-test-button" data-hardware="Sub key"><span>Sub key</span><small>Print can</small></button>
-              <button type="button" class="hardware-test-button" data-hardware="Print cam"><span>Print cam</span><small>GPS sensor</small></button>
-              <button type="button" class="hardware-test-button" data-hardware="Dimelight test"><span>Dimelight test</span><small>Black</small></button>
-              <button type="button" class="hardware-test-button" data-hardware="Halt"><span>Halt</span><small>Halt</small></button>
-              <button type="button" class="hardware-test-button" data-hardware="Hall IC"><span>Hall IC</span><small>Earpiece</small></button>
-              <button type="button" class="hardware-test-button" data-hardware="Version"><span>Version</span><small>NFC</small></button>
-            </div>
-          </div>
-        </section>
-
         <section class="page" id="page-customers">
           <div class="page-heading heading-with-action"><div><p class="eyebrow">RELACIONAMENTO</p><h1>Clientes</h1><p class="heading-subtitle">Acompanhe clientes, aparelhos e serviços realizados.</p></div><button class="button button-primary" id="add-customer-button"><span>＋</span> Novo cliente</button></div>
           <div class="stats-grid compact-stats"><article class="stat-card"><div class="stat-top"><span>Total de clientes</span><span class="stat-icon purple">♙</span></div><strong class="stat-value" id="customer-total">0</strong><div class="stat-foot"><span>Na sua base de clientes</span></div></article><article class="stat-card"><div class="stat-top"><span>Clientes recorrentes</span><span class="stat-icon blue">↻</span></div><strong class="stat-value" id="returning-customers">0</strong><div class="stat-foot"><span>Mais de uma compra registrada</span></div></article><article class="stat-card"><div class="stat-top"><span>Vendas para clientes</span><span class="stat-icon green">R$</span></div><strong class="stat-value" id="customer-revenue">R$ 0,00</strong><div class="stat-foot"><span>Valor total dos pedidos identificados</span></div></article></div>
@@ -496,21 +456,6 @@
       <p class="pricing-settings-note">Esse valor será sugerido como mão de obra ao precificar um novo serviço. Você poderá alterá-lo antes de calcular o preço.</p>
       <div class="modal-actions"><button class="button button-secondary" type="button" data-close="pricing-settings-modal">Cancelar</button><button class="button button-primary" type="submit">Salvar configurações</button></div>
     </form>
-  </dialog>
-  <dialog class="modal hardware-share-modal" id="hardware-share-modal">
-    <div class="modal-heading">
-      <div><p class="eyebrow">DIAGNÓSTICO REMOTO</p><h2>Enviar teste ao cliente</h2></div>
-      <button class="modal-close" type="button" data-close="hardware-share-modal" aria-label="Fechar">×</button>
-    </div>
-    <div class="hardware-share-content">
-      <img id="hardware-share-qr" alt="QR code do teste de hardware">
-      <label class="field-label" for="hardware-share-link">Link do teste</label>
-      <input class="input-control" id="hardware-share-link" readonly>
-    </div>
-    <div class="modal-actions">
-      <button class="button button-primary" id="hardware-copy-link" type="button">Copiar link</button>
-      <button class="button button-secondary" id="hardware-whatsapp" type="button">Abrir WhatsApp</button>
-    </div>
   </dialog>
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
   <dialog class="modal" id="manual-sale-item-modal"><form id="manual-sale-item-form" method="dialog"><div class="modal-heading"><div><p class="eyebrow">VENDA AVULSA</p><h2>Adicionar item sem cadastro</h2></div><button class="modal-close" type="button" data-close="manual-sale-item-modal" aria-label="Fechar">×</button></div><label class="field-label" for="manual-sale-item-name">Descrição do item *</label><input class="input-control" id="manual-sale-item-name" required maxlength="100" placeholder="Ex.: Serviço ou produto avulso"><div class="form-grid"><div><label class="field-label" for="manual-sale-item-price">Valor unitário (R$) *</label><input class="input-control" id="manual-sale-item-price" data-money-input type="text" inputmode="decimal" required></div><div><label class="field-label" for="manual-sale-item-quantity">Quantidade *</label><input class="input-control" id="manual-sale-item-quantity" type="number" min="1" step="1" value="1" required></div></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close="manual-sale-item-modal">Cancelar</button><button class="button button-primary" type="submit">Adicionar à venda</button></div></form></dialog>

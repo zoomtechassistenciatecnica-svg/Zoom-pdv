@@ -266,7 +266,7 @@ function setPage(name) {
   document.querySelector(".app-shell").classList.toggle("sales-mode", name === "sales");
   document.querySelectorAll(".page").forEach((item) => item.classList.toggle("active", item === page));
   document.querySelectorAll(".nav-link").forEach((item) => item.classList.toggle("active", item.dataset.page === name));
-  document.getElementById("breadcrumb-current").textContent = { dashboard: "Visão geral", sales: "Vendas", "service-orders": "Ordens de serviço", "phone-deals": "Compra e Venda", products: "Estoque", pricing: "Precificação", "film-compatibility": "Compatibilidade de películas", customers: "Clientes", "hardware-test": "Teste de Hardware", reports: "Relatórios" }[name];
+  document.getElementById("breadcrumb-current").textContent = { dashboard: "Visão geral", sales: "Vendas", "service-orders": "Ordens de serviço", "phone-deals": "Compra e Venda", products: "Estoque", pricing: "Precificação", "film-compatibility": "Compatibilidade de películas", customers: "Clientes", reports: "Relatórios" }[name];
   document.getElementById("sidebar").classList.remove("open");
   if (name === "dashboard") renderDashboard();
   if (name === "sales") {
@@ -2785,37 +2785,6 @@ document.querySelectorAll(".notification-button").forEach((button) => button.add
 document.querySelectorAll(".modal").forEach((dialog) => dialog.addEventListener("click", (event) => {
   if (event.target === dialog) dialog.close();
 }));
-document.querySelectorAll(".hardware-test-button").forEach((button) => {
-  button.addEventListener("click", () => {
-    if (button.classList.contains("passed")) {
-      button.classList.remove("passed");
-      button.classList.add("failed");
-    } else if (button.classList.contains("failed")) {
-      button.classList.remove("failed");
-    } else {
-      button.classList.add("passed");
-    }
-  });
-});
-document.querySelectorAll(".hardware-mode").forEach((button) => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll(".hardware-mode").forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
-    const mode = button.dataset.hardwareMode;
-    document.querySelectorAll(".hardware-test-button").forEach((test) => {
-      test.hidden = mode !== "all"
-        && !((mode === "passed" && test.classList.contains("passed"))
-          || (mode === "failed" && test.classList.contains("failed"))
-          || (mode === "untested" && !test.classList.contains("passed") && !test.classList.contains("failed")));
-    });
-  });
-});
-document.getElementById("hardware-reset").addEventListener("click", () => {
-  document.querySelectorAll(".hardware-test-button").forEach((test) => test.classList.remove("passed", "failed"));
-  document.querySelectorAll(".hardware-mode").forEach((item) => item.classList.toggle("active", item.dataset.hardwareMode === "all"));
-  document.querySelectorAll(".hardware-test-button").forEach((test) => { test.hidden = false; });
-  toast("Testes de hardware reiniciados.");
-});
 async function createHardwareDiagnosticLink(orderId) {
   const order = state.serviceOrders.find((item) => item.id === orderId);
   if (!order) throw new Error("Ordem de serviço não encontrada.");
@@ -2827,8 +2796,6 @@ async function createHardwareDiagnosticLink(orderId) {
   if (!data?.success || !data?.token) throw new Error(data?.error || "Não foi possível gerar a sessão.");
   const url = new URL("hardware-test.html", window.location.href);
   url.searchParams.set("test", data.token);
-  document.getElementById("hardware-share-link").value = url.toString();
-  const qrImage = document.getElementById("hardware-share-qr");
   const inlineQrImage = document.getElementById("service-order-hardware-qr");
   const inlineShare = document.getElementById("service-order-hardware-share");
   const inlineLink = document.getElementById("service-order-hardware-link");
@@ -2839,13 +2806,10 @@ async function createHardwareDiagnosticLink(orderId) {
   inlineShare.hidden = false;
   try {
     const qrDataUrl = await generateHardwareQrDataUrl(url.toString(), 260);
-    qrImage.src = qrDataUrl;
-    qrImage.hidden = false;
     inlineQrImage.src = qrDataUrl;
     inlineQrImage.hidden = false;
   } catch (qrError) {
     console.warn("Não foi possível gerar o QR Code localmente:", qrError);
-    qrImage.hidden = true;
     inlineQrImage.hidden = true;
     toast("Link criado, mas o QR Code não foi gerado. Use o link exibido ou tente novamente.", "error");
     return;
@@ -2876,30 +2840,11 @@ document.getElementById("create-hardware-diagnostic").addEventListener("click", 
   catch (error) { console.error(error); toast(error.message || "Falha ao gerar link de diagnóstico.", "error"); }
   finally { button.disabled = false; }
 });
-document.getElementById("hardware-share").addEventListener("click", () => {
-  setPage("service-orders");
-  toast("Abra a ordem desejada e clique em 'Gerar link de diagnóstico'.");
-});
-document.getElementById("hardware-copy-link").addEventListener("click", async () => {
-  const input = document.getElementById("hardware-share-link");
-  await navigator.clipboard.writeText(input.value);
-  toast("Link copiado.");
-});
 document.getElementById("copy-service-order-hardware-link")?.addEventListener("click", async () => {
   const input = document.getElementById("service-order-hardware-link");
   if (!input?.value) return;
   await navigator.clipboard.writeText(input.value);
   toast("Link do teste copiado.");
-});
-document.getElementById("hardware-whatsapp").addEventListener("click", () => {
-  const link = document.getElementById("hardware-share-link").value;
-  window.open(`https://wa.me/?text=${encodeURIComponent(`Olá! Conclua o teste de hardware pelo celular neste link: ${link}`)}`, "_blank");
-});
-document.getElementById("hardware-open-complete").addEventListener("click", () => {
-  setPage("service-orders");
-  toast("Selecione uma ordem de serviço para iniciar o diagnóstico.");
-
-
 });
 function initializeClientHardwareTest() {
   if (!/hardware-test\.html$/i.test(window.location.pathname)
