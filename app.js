@@ -1,5 +1,18 @@
 "use strict";
 
+const disableBrowserAutocomplete = () => {
+  document.documentElement.setAttribute("autocomplete", "off");
+  document.querySelectorAll("form, input, textarea, select").forEach((element) => {
+    element.setAttribute("autocomplete", "off");
+  });
+};
+
+disableBrowserAutocomplete();
+new MutationObserver(disableBrowserAutocomplete).observe(document.documentElement, {
+  childList: true,
+  subtree: true
+});
+
 const DATABASE_ROW_ID = "main-store";
 const PAYMENT_METHODS = ["Pix", "Cartão de crédito", "Cartão de débito", "Dinheiro", "Boleto", "A combinar"];
 const COLORS = ["#087eff", "#18b8ff", "#67d8ff", "#13d444", "#0758d1", "#b08cff"];
@@ -1665,8 +1678,8 @@ function renderCustomers() {
   document.getElementById("customers-body").innerHTML = customers.length ? customers.map((customer) => {
     const activity = orders.get(customer.id) || { count: 0, total: 0 };
     const contact = [customer.email, customer.phone].filter(Boolean).map(escapeHTML).join("<br>") || "—";
-    return `<tr><td>${customerCell(customer.name)}</td><td>${contact}</td><td>${escapeHTML(formatDate(customer.createdAt))}</td><td>${activity.count}</td><td><strong>${money(activity.total)}</strong></td><td><button class="table-action" data-edit-customer="${escapeHTML(customer.id)}" aria-label="Editar ${escapeHTML(customer.name)}">Editar</button><button class="table-action delete" data-delete-customer="${escapeHTML(customer.id)}" aria-label="Excluir ${escapeHTML(customer.name)}">×</button></td></tr>`;
-  }).join("") : `<tr><td colspan="6"><div class="empty-state"><strong>Nenhum cliente encontrado</strong>Cadastre seus clientes para acompanhar as compras.</div></td></tr>`;
+    return `<tr class="customer-row"><td data-label="Cliente">${customerCell(customer.name)}</td><td data-label="Contato">${contact}</td><td data-label="Cadastro">${escapeHTML(formatDate(customer.createdAt))}</td><td data-label="Compras">${activity.count}</td><td data-label="Total gasto"><strong>${money(activity.total)}</strong></td><td data-label="Ações"><div class="inventory-row-actions"><button class="table-action" data-edit-customer="${escapeHTML(customer.id)}" aria-label="Editar ${escapeHTML(customer.name)}">Editar</button><button class="table-action delete" data-delete-customer="${escapeHTML(customer.id)}" aria-label="Excluir ${escapeHTML(customer.name)}">×</button></div></td></tr>`;
+  }).join("") : `<tr class="customer-empty-row"><td colspan="6"><div class="empty-state"><strong>Nenhum cliente encontrado</strong>Cadastre seus clientes para acompanhar as compras.</div></td></tr>`;
 }
 function renderServiceOrders() {
   const search = document.getElementById("service-order-search").value.trim().toLocaleLowerCase("pt-BR");
